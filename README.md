@@ -1,3 +1,4 @@
+
 <div align="center">
 
 # 🛡️ Account Takeover Shield
@@ -12,6 +13,16 @@
 </div>
 
 ---
+
+## 👥 Team
+
+| | Name | GitHub | LinkedIn |
+|---|---|---|---|
+| 👤 | **Matan Elgrissi** | [@SZ-io](https://github.com/SZ-io) | [LinkedIn](https://www.linkedin.com/in/matan-elgrissi-8b07bb346/) |
+| 👤 | **Or Simovich** | [@orsimo1234](https://github.com/orsimo1234) | [LinkedIn](https://www.linkedin.com/in/or-simovich/) |
+
+<div align="center">
+
 
 ## 📌 Overview
 
@@ -101,18 +112,6 @@ The goal isn't a perfect-looking number on easy data – it's results we can def
 This project is built for **defensive research and education**. All attacks are simulated, and no real user data is used.
 
 ---
-
-## 👥 Team
-
-| | Name | GitHub | LinkedIn |
-|---|---|---|---|
-| 👤 | **Matan Elgrissi** | [@SZ-io](https://github.com/SZ-io) | [LinkedIn](https://www.linkedin.com/in/matan-elgrissi-8b07bb346/) |
-| 👤 | **Or Simovich** | [@orsimo1234](https://github.com/orsimo1234) | [LinkedIn](https://www.linkedin.com/in/or-simovich/) |
-
-<div align="center">
-
-[![GitHub](https://img.shields.io/badge/GitHub-SZ--io-181717?logo=github&logoColor=white)](https://github.com/SZ-io)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Matan%20Elgrissi-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/YOUR-LINKEDIN-HANDLE)
 
 *Developed as part of the AI in Cybersecurity course, Faculty of Sciences, Holon Institute of Technology (HIT).*
 
