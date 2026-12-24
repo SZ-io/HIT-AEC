@@ -1,6 +1,19 @@
 # Lab 5 — High-Load ML Cybersecurity Testbed Report
 
-## 1. Environment
+## 1. Lab Overview
+
+This laboratory is a **hands-on load-testing and performance-engineering testbed** for an event-driven, AI-assisted cybersecurity pipeline. Rather than focusing on training complex deep-learning models, the lab stress-tests an ML detection pipeline under realistic and adversarial traffic, observes where and why it breaks, and systematically applies high-load ML infrastructure optimizations—micro-batching, compiled tree runtimes, decoupled dynamic-batching model serving, horizontal consumer-group scaling, and trace sampling—on a CPU-only machine running two lightweight Docker containers.
+
+The testbed mirrors a real-world **SOC / SIEM streaming analytics pipeline** composed of four core layers:
+
+1. **Load & Telemetry Generator (`Locust`)** — simulates corporate workstations and compromised hosts streaming security events at controllable rates and burst shapes.
+2. **Event Streaming Broker (`Redpanda`)** — decouples event ingestion from ML analysis, buffers traffic spikes, and partitions streams for parallel consumption.
+3. **ML Analyzer & Model Serving Layer (`AI Worker` + optional `Dynamic Batching Server`)** — encodes features, scores anomalies with `IsolationForest` (`sklearn` or compiled `Treelite`), and enriches detections with **MITRE ATT&CK** tactics and techniques.
+4. **Observability & Benchmarking Stack (`ClickStack` + thin `Streamlit` companion)** — collects real-time **Metrics, Distributed Traces, and SIEM Alert Logs** via OpenTelemetry into ClickHouse, visualizes pipeline health live, and exports quantitative run comparisons.
+
+---
+
+## 2. Environment
 
 - **OS:** Microsoft Windows 11 Pro (Build `10.0.26300`)
 - **CPU:** 13th Gen Intel(R) Core(TM) i9-13900HX (24 physical cores / 32 logical processors)
@@ -9,7 +22,7 @@
 
 ---
 
-## 2. Tools Warm-up (Part 1)
+## 3. Tools Warm-up (Part 1)
 
 1. **Streamlit Offline CPU Benchmark (`1.1`):**
    - In the Streamlit Tab 1 interactive benchmark: `sklearn-single` (batch 1) = **16.8 events/s**; `treelite (1T)` (batch 64) = **12,776.7 events/s**.
@@ -34,7 +47,7 @@
 
 ---
 
-## 3. Reference Experiments (Part 2)
+## 4. Reference Experiments (Part 2)
 
 All 6 reference stages (`exp0_baseline` through `exp5_dynbatch`) were executed and exported to [`exports/lab5_comparison.csv`](exports/lab5_comparison.csv).
 
@@ -55,6 +68,35 @@ All 6 reference stages (`exp0_baseline` through `exp5_dynbatch`) were executed a
 - **Stage 4 (`exp4_scaled`):** Scaling horizontally to `--workers 4` on the 4-partition topic (`secops.raw.4p`) raises aggregate capacity to ~2,000 EPS, absorbing the `1,015.5 EPS` peak with `160` max lag and `144.12 ms` p95 latency (`PASS`).
 - **Stage 5 (`exp5_dynbatch`):** Offloading inference to `lab5-server` (`--max-batch-size 64`, `--max-wait-ms 15`) coalesced `2,847` HTTP requests into `2,112` batches (`avg_dynamic_batch_rows = 15.9`, `total_rows = 33,525` via `/health`). It passed SLA (`p95 = 957.70 ms`, `max_lag = 448`), though HTTP + batching wait raised `mean_inference_ms` from `0.17 ms` to `2.06 ms`.
 
+### Reproducible Commands
+
+```bash
+# Stage 0 — exp0_baseline
+uv run lab5-worker --engine sklearn-single --batch-size 1 --topic secops.raw.1p --run-id exp0_baseline
+uv run locust -f src/lab5/locustfile.py --shape burst --target-topic secops.raw.1p --run-id exp0_baseline --autostart --autoquit 15
+
+# Stage 1 — exp1_batch
+uv run lab5-worker --engine sklearn-batch --batch-size 64 --topic secops.raw.1p --run-id exp1_batch
+uv run locust -f src/lab5/locustfile.py --shape burst --target-topic secops.raw.1p --run-id exp1_batch --autostart --autoquit 15
+
+# Stage 2 — exp2_treelite
+uv run lab5-worker --engine treelite --batch-size 64 --threads 1 --topic secops.raw.1p --run-id exp2_treelite
+uv run locust -f src/lab5/locustfile.py --shape burst --target-topic secops.raw.1p --run-id exp2_treelite --autostart --autoquit 15
+
+# Stage 3 — exp3_one_worker
+uv run lab5-worker --engine treelite --batch-size 16 --threads 1 --enrich-ms 2 --topic secops.raw.4p --workers 1 --run-id exp3_one_worker
+uv run locust -f src/lab5/locustfile.py --shape attack_surge --produce-batch 5 --target-topic secops.raw.4p --run-id exp3_one_worker --autostart --autoquit 15
+
+# Stage 4 — exp4_scaled
+uv run lab5-worker --engine treelite --batch-size 16 --threads 1 --enrich-ms 2 --topic secops.raw.4p --workers 4 --run-id exp4_scaled
+uv run locust -f src/lab5/locustfile.py --shape attack_surge --produce-batch 5 --target-topic secops.raw.4p --run-id exp4_scaled --autostart --autoquit 15
+
+# Stage 5 — exp5_dynbatch
+uv run lab5-server --max-batch-size 64 --max-wait-ms 15 --threads 1
+uv run lab5-worker --engine remote --batch-size 16 --enrich-ms 2 --topic secops.raw.4p --workers 4 --run-id exp5_dynbatch
+uv run locust -f src/lab5/locustfile.py --shape attack_surge --produce-batch 5 --target-topic secops.raw.4p --run-id exp5_dynbatch --autostart --autoquit 15
+```
+
 ![ClickStack Dashboard during exp0_baseline](report_assets/clickstack_dashboard.png)
 
 ![3-Service Trace Waterfall for exp5_dynbatch](report_assets/trace_waterfall.png)
@@ -63,7 +105,7 @@ All 6 reference stages (`exp0_baseline` through `exp5_dynbatch`) were executed a
 
 ---
 
-## 4. Own Experiment (Part 3)
+## 5. Own Experiment (Part 3)
 
 **Question:** How many workers are actually needed to pass the SLA under `attack_surge` (`--produce-batch 5`, `--enrich-ms 2`) on `secops.raw.4p`: are 2 or 3 workers enough, or do we need 4?
 
@@ -99,7 +141,7 @@ uv run lab5-worker --engine treelite --batch-size 16 --threads 1 --enrich-ms 2 -
 
 ---
 
-## 5. Analysis Questions (Part 4)
+## 6. Analysis Questions (Part 4)
 
 1. **Async blind spot:**
    In `exp0_baseline`, Locust reported **0% failures** and normal HTTP response times (~20–34 ms) while the pipeline was failing SLA (`p95 = 50.85 s`, `lag = 3,004`). Locust only measures how fast Redpanda's HTTP Pandaproxy accepts and buffers the message into Kafka—not how fast downstream workers drain and score it. An asynchronous queue decouples ingestion from processing, so the producer sees healthy ACKs even when the consumer is collapsing.
