@@ -85,3 +85,4 @@ flowchart TD
 - **Why it is uncertain:** The report says the Windows tool can "inject additional binary payloads directly into memory." That could mean it loads code inside its own process (T1620) or injects code into a different running process (T1055). The report does not say which.
 - **Evidence needed to resolve it:** Analysis of the tool's code or API calls, or EDR telemetry, showing whether it opens another process and writes code into it (points to T1055) or only allocates and runs code in its own process (points to T1620). If another process is targeted, map T1055 instead of, or in addition to, T1620.
  
+temporary test change
