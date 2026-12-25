@@ -1,0 +1,30 @@
+{
+  "test_logins": 208,
+  "test_attacks": 8,
+  "isolation_forest": {
+    "flagged": 12,
+    "caught": 5,
+    "missed": 3,
+    "false_alarms": 7
+  },
+  "autoencoder": {
+    "flagged": 7,
+    "caught": 3,
+    "missed": 5,
+    "false_alarms": 4,
+    "epochs": 136,
+    "best_validation_loss": 0.1953,
+    "threshold": 0.6724
+  },
+  "agreement_percent": 96.63,
+  "flagged_by_both": 6,
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "Faker": "40.54.0",
+    "scikit-learn": "1.9.1",
+    "keras": "3.15.1",
+    "torch": "2.15.0"
+  }
+}
