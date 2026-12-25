@@ -3,6 +3,7 @@
 See LOGIN_FORMAT.md for the meaning of each field.
 """
 
+from datetime import datetime
 from ipaddress import IPv4Address, IPv6Address
 from typing import Annotated
 from uuid import UUID
@@ -25,7 +26,9 @@ class LoginEvent(StrictRecord):
 
     login_id: UUID
     user_id: Text
-    timestamp: AwareDatetime  # a time without a time zone is rejected
+    # A time without a time zone is rejected. strict=False lets pydantic read the time from text
+    # after check_timestamp_format has run.
+    timestamp: Annotated[AwareDatetime, Field(strict=False)]
     city: Text
     country: Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
     device: Text
@@ -37,10 +40,10 @@ class LoginEvent(StrictRecord):
     @field_validator("timestamp", mode="before")
     @classmethod
     def check_timestamp_format(cls, value):
-        # Without this check, pydantic reads "1778567400" as seconds since 1970, in UTC.
-        if isinstance(value, str) and "T" not in value:
-            raise ValueError("timestamp must look like 2026-05-12T09:30:00+03:00")
-        return value
+        # Without this check, pydantic reads numbers like "1778567400" as seconds since 1970, in UTC.
+        if isinstance(value, datetime) or (isinstance(value, str) and "T" in value):
+            return value
+        raise ValueError("timestamp must look like 2026-05-12T09:30:00+03:00")
 
 
 class LoginLabel(StrictRecord):
