@@ -43,6 +43,14 @@ From `src/aec`, with the environment active:
 python -m pytest
 ```
 
+## Check the code style
+
+From `src/aec`, with the environment active. It only reports problems, it never changes files:
+
+```bash
+python -m ruff check .
+```
+
 ## Run the Lab 2 baseline
 
 This trains both Lab 2 models and overwrites `baseline/results.json`. It's separate from the tests because it trains the Autoencoder. From `src/aec`:
@@ -58,6 +66,7 @@ python -m baseline.run
 3. Make small, clear commits, about 3-4 per issue.
 4. Run the tests, then push the branch and open a pull request.
 5. In the pull request, write `Closes #<issue number>` and briefly explain what was done and why.
-6. The other student reviews it. After that, only Matan merges. Never push to main.
+6. GitHub runs the tests, the code style check and a check that `labs` didn't change on every pull request. They must all pass before merging.
+7. The other student reviews it. After that, only Matan merges. Never push to main.
 
 Pin exact versions in `requirements.txt`, and never commit `.env` files, datasets or saved models.
