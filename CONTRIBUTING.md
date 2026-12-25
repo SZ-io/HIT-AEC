@@ -1,0 +1,54 @@
+# Contributing
+
+All project code is in `src/aec`. The `labs` folder is already graded: read it, but never change it.
+
+## Folders in `src/aec`
+
+- `generator` – creates simulated logins
+- `features` – feature code shared by training and the live service
+- `models` – detection models
+- `service` – scores live logins and decides how to respond
+- `dashboard` – SOC dashboard
+- `notebooks` – model training and comparison
+- `tests` – automatic tests
+
+## Setup
+
+We use **Python 3.12**. Check that you have it:
+
+```bash
+python3.12 --version
+```
+
+If it's missing on a Mac, install it with [Homebrew](https://brew.sh): `brew install python@3.12`
+
+Then, from the folder where you want the project:
+
+```bash
+git clone https://github.com/SZ-io/HIT-AEC.git
+cd HIT-AEC/src/aec
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+If you use `uv`, you can skip the Homebrew step and create the environment with `uv venv --seed --python 3.12 .venv` instead.
+
+## Run the tests
+
+From `src/aec`, with the environment active:
+
+```bash
+python -m pytest
+```
+
+## Workflow
+
+1. Pick one issue. One issue = one branch = one pull request.
+2. Start from the latest main: `git switch main`, `git pull`, then `git switch -c issue-1-repo-structure` (use your issue's number and name).
+3. Make small, clear commits, about 3-4 per issue.
+4. Run the tests, then push the branch and open a pull request.
+5. In the pull request, write `Closes #<issue number>` and briefly explain what was done and why.
+6. The other student reviews it. After that, only Matan merges. Never push to main.
+
+Pin exact versions in `requirements.txt`, and never commit `.env` files, datasets or saved models.
