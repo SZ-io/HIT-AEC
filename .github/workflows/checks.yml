@@ -1,0 +1,65 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only: the checks never change the repo.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/aec
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Keeps the downloaded libraries until requirements.txt changes.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/aec/requirements.txt
+
+      # The extra index has the CPU version of PyTorch, because GitHub's computer has no GPU.
+      - name: Install libraries
+        run: python -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Check code style
+        run: python -m ruff check .
+
+      # Runs even if the style check failed, so both results are visible.
+      - name: Run tests
+        if: ${{ !cancelled() }}
+        run: python -m pytest
+
+  labs-unchanged:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # GitHub checks out main with the pull request merged in.
+      # Depth 2 also gets main itself (HEAD^1), so we can compare the two.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check that labs didn't change
+        run: |
+          # icase also catches "Labs". no-renames also catches files moved out of labs.
+          changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- ':(icase)labs')
+          if [ -n "$changed" ]; then
+            echo "::error::This pull request changes the labs folder. The labs are already graded and must stay as they are. Undo these changes, and copy any lab code you need into src/aec."
+            echo "Changed files:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "Nothing in labs changed."
