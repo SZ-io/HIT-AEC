@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Generated datasets
+data/
+*.csv
+*.parquet
+
+# Saved models
+*.joblib
+*.pkl
+*.pt
+*.keras
+*.h5
+*.onnx
