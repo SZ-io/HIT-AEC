@@ -8,16 +8,17 @@
     "false_alarms": 7
   },
   "autoencoder": {
-    "flagged": 7,
-    "caught": 3,
-    "missed": 5,
-    "false_alarms": 4,
-    "epochs": 136,
-    "best_validation_loss": 0.1953,
-    "threshold": 0.6724
+    "flagged": 10,
+    "caught": 5,
+    "missed": 3,
+    "false_alarms": 5,
+    "device": "cpu",
+    "epochs": 150,
+    "best_validation_loss": 0.2081,
+    "threshold": 0.8478
   },
-  "agreement_percent": 96.63,
-  "flagged_by_both": 6,
+  "agreement_percent": 98.08,
+  "flagged_by_both": 9,
   "versions": {
     "python": "3.12.13",
     "numpy": "2.5.4",

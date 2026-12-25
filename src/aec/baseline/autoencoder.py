@@ -100,26 +100,31 @@ def run_autoencoder(train_df, val_df, test_df):
     ae_val_inputs, ae_val_targets = prepare_ae_frame(normal_val_df, num_scaler, category_maps)
     ae_test_inputs, ae_test_targets = prepare_ae_frame(test_df, num_scaler, category_maps)
 
-    autoencoder = build_autoencoder(category_sizes)
-    callbacks = [keras.callbacks.EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True)]
-    history = autoencoder.fit(
-        ae_train_inputs,
-        ae_train_targets,
-        validation_data=(ae_val_inputs, ae_val_targets),
-        epochs=150,
-        batch_size=32,
-        shuffle=True,
-        callbacks=callbacks,
-        verbose=0
-    )
+    # The lab ran on CPU. On a Mac, Keras picks the GPU by default, and the same seeds then train
+    # differently (3 of 8 attacks caught instead of 5). This block affects only the baseline.
+    with keras.device("cpu"):
+        autoencoder = build_autoencoder(category_sizes)
+        callbacks = [keras.callbacks.EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True)]
+        history = autoencoder.fit(
+            ae_train_inputs,
+            ae_train_targets,
+            validation_data=(ae_val_inputs, ae_val_targets),
+            epochs=150,
+            batch_size=32,
+            shuffle=True,
+            callbacks=callbacks,
+            verbose=0
+        )
 
-    # The threshold is the 99th percentile of the normal validation scores.
-    normal_val_score = ae_anomaly_scores(autoencoder, ae_val_inputs, ae_val_targets)
-    ae_score = ae_anomaly_scores(autoencoder, ae_test_inputs, ae_test_targets)
+        # The threshold is the 99th percentile of the normal validation scores.
+        normal_val_score = ae_anomaly_scores(autoencoder, ae_val_inputs, ae_val_targets)
+        ae_score = ae_anomaly_scores(autoencoder, ae_test_inputs, ae_test_targets)
+
     threshold = np.percentile(normal_val_score, 99)
     ae_pred = (ae_score > threshold).astype(int)
 
     details = {
+        "device": autoencoder.weights[0].value.device.type,
         "epochs": len(history.history["loss"]),
         "best_validation_loss": round(float(min(history.history["val_loss"])), 4),
         "threshold": round(float(threshold), 4),
