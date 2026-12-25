@@ -4,6 +4,7 @@ All project code is in `src/aec`. The `labs` folder is already graded: read it, 
 
 ## Folders in `src/aec`
 
+- `baseline` – Lab 2 code and its results, kept as our "before" result
 - `generator` – creates simulated logins
 - `features` – feature code shared by training and the live service
 - `models` – detection models
@@ -40,6 +41,14 @@ From `src/aec`, with the environment active:
 
 ```bash
 python -m pytest
+```
+
+## Run the Lab 2 baseline
+
+This trains both Lab 2 models and overwrites `baseline/results.json`. It's separate from the tests because it trains the Autoencoder. From `src/aec`:
+
+```bash
+python -m baseline.run
 ```
 
 ## Workflow
