@@ -89,9 +89,9 @@ def ae_anomaly_scores(model, inputs, targets):
     return numeric_error + 0.35 * categorical_error
 
 
-def run_autoencoder(train_df, val_df, test_df):
+def run_autoencoder(train_df, val_df, test_df, seed=SEED):
     """Train on normal logins only. Return the 0/1 test predictions and the training details."""
-    keras.utils.set_random_seed(SEED)
+    keras.utils.set_random_seed(seed)
     normal_train_df = train_df[train_df["is_attack"] == 0].copy()
     normal_val_df = val_df[val_df["is_attack"] == 0].copy()
 

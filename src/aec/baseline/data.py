@@ -145,10 +145,10 @@ def refresh(frame, idx, p_known, known_ips, rng):
     frame.loc[idx, "ip_address"] = make_ips(frame.loc[idx, "isp"], p_known, known_ips, rng)
 
 
-def generate_base_logins():
+def generate_base_logins(seed=50):
     """The lab's first dataset. Seeds are set here, so every call gives the same data."""
-    rng = np.random.default_rng(50)
-    Faker.seed(50)
+    rng = np.random.default_rng(seed)
+    Faker.seed(seed)
     known_ips = {isp: [random_ip(isp) for _ in range(3)] for isp in isps}   # User's routers / phone
     user = generate_logins(n_normal, user_profile, known_ips, rng)
     user["is_attack"] = 0
@@ -157,9 +157,9 @@ def generate_base_logins():
     return user, attacker, known_ips
 
 
-def make_harder(user, attacker, known_ips):
+def make_harder(user, attacker, known_ips, seed=42):
     """Add legitimate exceptions and mimic attacks, then join and shuffle the rows."""
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(seed)
 
     user_hard = user.copy()
     attacker_hard = attacker.copy()
@@ -208,7 +208,7 @@ def make_harder(user, attacker, known_ips):
     refresh(attacker_hard, mimic_idx, p_known=attacker_profile["p_known_ip"], known_ips=known_ips, rng=rng)
 
     df = pd.concat([user_hard, attacker_hard], ignore_index=True)
-    df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+    df = df.sample(frac=1, random_state=seed).reset_index(drop=True)
     scenario = df.pop("scenario")   # kept outside df, only for explanations
 
     # consistency checks
@@ -218,14 +218,14 @@ def make_harder(user, attacker, known_ips):
     return df, scenario
 
 
-def load_data():
-    """Return the final 1,040 logins and the scenario name of each one."""
+def load_data(base_seed=50, harder_seed=42):
+    """Return the final 1,040 logins and the scenario name of each one. The defaults are the lab's seeds."""
     # Faker keeps its own random state, so the harder step must run right after the first one.
-    return make_harder(*generate_base_logins())
+    return make_harder(*generate_base_logins(base_seed), seed=harder_seed)
 
 
-def split_data(df):
+def split_data(df, seed=SEED):
     """60% train, 20% validation, 20% test, with the same share of attacks in each."""
-    train_df, temp_df = train_test_split(df, test_size=0.40, stratify=df["is_attack"], random_state=SEED)
-    val_df, test_df = train_test_split(temp_df, test_size=0.50, stratify=temp_df["is_attack"], random_state=SEED)
+    train_df, temp_df = train_test_split(df, test_size=0.40, stratify=df["is_attack"], random_state=seed)
+    val_df, test_df = train_test_split(temp_df, test_size=0.50, stratify=temp_df["is_attack"], random_state=seed)
     return train_df, val_df, test_df

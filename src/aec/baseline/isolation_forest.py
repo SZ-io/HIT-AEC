@@ -6,7 +6,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from baseline.data import SEED, categorical_cols, numeric_cols
 
 
-def run_isolation_forest(train_df, test_df):
+def run_isolation_forest(train_df, test_df, seed=SEED):
     """Fit on train and return a 0/1 prediction for each test login (1 = attack)."""
     if_preprocessor = ColumnTransformer(transformers=[
         ("num", StandardScaler(), numeric_cols),
@@ -18,7 +18,7 @@ def run_isolation_forest(train_df, test_df):
     iso = IsolationForest(
         n_estimators=300,
         contamination=float(train_df["is_attack"].mean()),
-        random_state=SEED,
+        random_state=seed,
         n_jobs=-1
     )
     iso.fit(X_if_train)
