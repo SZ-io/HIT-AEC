@@ -3,7 +3,7 @@
 from datetime import date
 from random import Random
 
-from generator.attacks import add_attacks
+from generator.attacks import FinalState, add_attacks
 from generator.normal_logins import UserNetwork, create_normal_logins
 from generator.surprises import add_surprises
 from generator.users import create_users
@@ -33,5 +33,29 @@ def create_history(seed, weeks):
         normal_pairs += create_normal_logins(network, START_DATE, weeks * 7)
     pairs = normal_pairs
     for step in EXTRA_STEPS:
-        pairs = step(users, pairs, Random(f"{seed} {step.__name__}"))
+        # Only the attacks need to know what the users still have at the end.
+        extra = [final_states(networks, normal_pairs, pairs)] if step is add_attacks else []
+        pairs = step(users, pairs, Random(f"{seed} {step.__name__}"), *extra)
     return sorted(pairs, key=lambda pair: pair[0].timestamp), networks, normal_pairs
+
+
+def final_states(networks, normal_pairs, pairs):
+    """Return {user_id: FinalState}. normal_pairs are the logins before the surprises replaced any device."""
+    replaced = replaced_devices(normal_pairs, pairs)
+    return {
+        network.user.user_id: FinalState(
+            ips={ip for ips in network.known_ips.values() for ip in ips},
+            replaced_devices=set(replaced.get(network.user.user_id, {})),
+        )
+        for network in networks
+    }
+
+
+def replaced_devices(normal_history, history):
+    """Return {user_id: {old device: new device}} for the devices that were replaced during the history."""
+    old_device = {login.login_id: login.device for login, _ in normal_history}
+    replaced = {}
+    for login, label in history:
+        if not label.is_attack and login.device != old_device[login.login_id]:
+            replaced.setdefault(login.user_id, {})[old_device[login.login_id]] = login.device
+    return replaced

@@ -3,14 +3,16 @@ from uuid import uuid4
 
 import pytest
 
-from generator.clue_search import all_fields, make_table, meaningless_fields, search_clues
 from generator import data_check, dataset
+from generator.attacks import FinalState
+from generator.clue_search import all_fields, make_table, meaningless_fields, search_clues
 from generator.data_check import (
     COMBINED_RULE,
     SIMPLE_RULES,
     check_history,
     check_rules,
     conclusion,
+    count_given_up,
     group_logins,
     is_too_easy,
 )
@@ -106,6 +108,22 @@ def test_groups():
 )
 def test_too_easy_limits(caught, false_alarms, too_easy):
     assert is_too_easy(caught, false_alarms) == too_easy
+
+
+def test_given_up_values_are_counted():
+    used, attack = pair("normal"), pair("mimic", "mimic", hours=24)
+    replaced = {"user_01": FinalState(ips=set(), replaced_devices={"MacBook"})}
+    current = {"user_01": FinalState(ips={"79.176.0.1"}, replaced_devices=set())}
+    assert count_given_up([used, attack], replaced)["mimic"] == (1, 1, 1, 1)
+    assert count_given_up([used, attack], current)["All attacks"] == (1, 0, 0, 0)
+
+
+def test_an_old_dataset_gives_a_clear_message(monkeypatch):
+    monkeypatch.setattr(data_check, "load_part", lambda part, with_labels: [pair("normal")])
+    with pytest.raises(SystemExit) as stopped:
+        data_check.main()
+    assert "another version" in stopped.value.code
+    assert "python -m generator.dataset" in stopped.value.code
 
 
 def test_conclusion_when_the_data_is_not_too_easy():

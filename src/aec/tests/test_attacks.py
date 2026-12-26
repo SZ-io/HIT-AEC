@@ -6,10 +6,10 @@ from random import Random
 
 import pytest
 
-from generator import attacks, generate
+from generator import attacks, generate, stream
 from generator.attacks import add_attacks
 from generator.cities import CITIES
-from generator.generate import create_logins
+from generator.generate import create_history, create_logins
 from generator.networks import PROVIDERS
 from generator.normal_logins import local_time
 from generator.surprises import add_surprises
@@ -30,7 +30,8 @@ def without_attacks(seed):
 
 USERS = {seed: {user.user_id: user for user in create_users(seed)} for seed in SEEDS}
 BEFORE = {seed: without_attacks(seed) for seed in SEEDS}
-AFTER = {seed: create_logins(seed, WEEKS) for seed in SEEDS}
+HISTORIES = {seed: create_history(seed, WEEKS) for seed in SEEDS}
+AFTER = {seed: history for seed, (history, _, _) in HISTORIES.items()}
 
 each_seed = pytest.mark.parametrize("seed", SEEDS)
 each_type = pytest.mark.parametrize("attack_type", TYPES)
@@ -197,6 +198,87 @@ def test_no_value_exists_only_in_attacks(seed):
 def test_a_quarter_come_from_an_ip_the_user_has_used(seed):
     known = [a for a in all_attacks(seed) if a.ip_address in {e.ip_address for e in own_earlier(seed, a)}]
     assert len(known) >= 0.25 * len(all_attacks(seed))
+
+
+def given_up(attack, own, last_ips, replaced):
+    """Does it use something the user gave up? Written separately from the code in attacks.py."""
+    results = []
+    for value, get, has_at_end in [
+        (str(attack.ip_address), lambda e: str(e.ip_address), str(attack.ip_address) in last_ips),
+        ((attack.device, attack.browser), lambda e: (e.device, e.browser), attack.device not in replaced),
+    ]:
+        times = [e.timestamp for e in own if get(e) == value]
+        used_before = bool(times) and min(times) < attack.timestamp
+        results.append(used_before and max(times) < attack.timestamp and not has_at_end)
+    return any(results)
+
+
+def assert_almost_none_given_up(pairs, own_pairs, networks, normal_pairs):
+    """own_pairs are all the users' own logins, and normal_pairs are the same logins before the surprises."""
+    old_device = {login.login_id: login.device for login, _ in normal_pairs}
+    own, replaced = defaultdict(list), defaultdict(set)
+    for login, _ in own_pairs:
+        own[login.user_id].append(login)
+        if login.device != old_device[login.login_id]:
+            replaced[login.user_id].add(old_device[login.login_id])
+    last_ips = {n.user.user_id: {ip for ips in n.known_ips.values() for ip in ips} for n in networks}
+    found = [
+        given_up(login, own[login.user_id], last_ips[login.user_id], replaced[login.user_id])
+        for login, label in pairs
+        if label.is_attack
+    ]
+    assert found
+    assert sum(found) <= 0.01 * len(found)
+
+
+@each_seed
+def test_attacks_do_not_use_what_the_user_gave_up(seed):
+    history, networks, normal_pairs = HISTORIES[seed]
+    assert_almost_none_given_up(history, BEFORE[seed], networks, normal_pairs)
+
+
+@each_seed
+def test_live_attacks_do_not_use_what_the_user_gave_up(seed, monkeypatch):
+    # Keeps what create_live_logins gives to final_states: the state at the end of the stream.
+    calls = []
+
+    def remember(*details):
+        calls.append(details)
+        return generate.final_states(*details)
+
+    monkeypatch.setattr(stream, "final_states", remember)
+    live = stream.create_live_logins(seed, WEEKS, include_attacks=True)
+    [(networks, normal_pairs, own_pairs)] = calls
+    assert_almost_none_given_up(live, own_pairs, networks, normal_pairs)
+
+
+def test_given_up_details():
+    first, _ = BEFORE[1][0]
+    login = first.model_copy(update={"timestamp": first.timestamp + timedelta(days=2)})
+    again = first.model_copy(update={"timestamp": first.timestamp + timedelta(days=4)})
+    has_all = attacks.FinalState(ips={str(first.ip_address)}, replaced_devices=set())
+    has_nothing = attacks.FinalState(ips=set(), replaced_devices={first.device})
+    assert attacks.given_up_details(login, [first], has_nothing) == ["ip", "device_and_browser"]
+    assert attacks.given_up_details(login, [first], has_all) == []  # still has them at the end
+    assert attacks.given_up_details(login, [first, again], has_nothing) == []  # uses them again later
+    assert attacks.given_up_details(login, [again], has_nothing) == []  # never had them before
+
+
+def test_attacks_continue_until_the_last_day():
+    """In each fifth of the test period, the share of the attacks is close to the share of the normal logins."""
+    shares = {True: Counter(), False: Counter()}
+    on_last_day = 0
+    for seed in SEEDS:
+        first, last = BEFORE[seed][0][0].timestamp, BEFORE[seed][-1][0].timestamp
+        test_start = first + 0.8 * (last - first)
+        for login, label in AFTER[seed]:
+            if login.timestamp >= test_start:
+                shares[label.is_attack][min(int(5 * (login.timestamp - test_start) / (last - test_start)), 4)] += 1
+        on_last_day += sum(last - login.timestamp < timedelta(days=1) for login in all_attacks(seed))
+    assert on_last_day >= 5  # in all the seeds together, because the last day has only a few logins
+    for fifth in range(5):
+        attack_share, normal_share = [shares[kind][fifth] / shares[kind].total() for kind in (True, False)]
+        assert 0.7 < attack_share / normal_share < 1.3
 
 
 @each_seed

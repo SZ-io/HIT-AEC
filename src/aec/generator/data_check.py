@@ -6,9 +6,10 @@ It reads the saved dataset, prints the results and writes nothing.
 
 from collections import defaultdict
 
-from generator.attacks import ATTACK_COUNTS
+from generator.attacks import ATTACK_COUNTS, given_up_details
 from generator.clue_search import CLUE_AUC, all_fields, meaningless_fields, search_clues
-from generator.dataset import PARTS, load_part
+from generator.dataset import COMMAND, PARTS, load_part
+from generator.generate import create_history, final_states
 from generator.surprises import SURPRISE_PERCENT
 from generator.travel import can_travel
 
@@ -17,6 +18,7 @@ MANY_FAILED_ATTEMPTS = 4
 RULES_AT_ONCE = 2
 TOO_EASY_CAUGHT = 80  # percent of all attacks
 TOO_EASY_FALSE_ALARMS = 5  # percent of all harmless logins
+GIVEN_UP_LIMIT = 1  # percent of all attacks
 
 SIMPLE_RULES = ["1. New IP", "2. New device", "3. New provider", "4. Failed attempts", "5. Impossible travel"]
 COMBINED_RULE = "6. At least two"
@@ -110,6 +112,45 @@ def report_clues(parts):
     return clues
 
 
+def count_given_up(pairs, states):
+    """Return {attack type: (attacks, with a given-up IP, with a given-up device, with any of them)}.
+
+    The pairs are the whole history, because the later logins show what a user still has.
+    """
+    own = defaultdict(list)
+    for login, label in pairs:
+        if not label.is_attack:
+            own[login.user_id].append(login)
+    found = {attack_type: [] for attack_type in ATTACK_COUNTS}
+    for login, label in pairs:
+        if label.is_attack:
+            found[label.attack_type].append(given_up_details(login, own[login.user_id], states[login.user_id]))
+    found["All attacks"] = [details for group in found.values() for details in group]
+    return {
+        name: (
+            len(group),
+            sum("ip" in details for details in group),
+            sum("device_and_browser" in details for details in group),
+            sum(bool(details) for details in group),
+        )
+        for name, group in found.items()
+    }
+
+
+def report_given_up(pairs, states):
+    """Print how many attacks use something the user has given up. Return the accidental clues, like report_clues."""
+    counts = count_given_up(pairs, states)
+    print("### Attacks that use an IP or a device the user has given up (all three parts)\n")
+    headers = ["Attack type", "Attacks", "Given-up IP", "Given-up device", "Any of them", "Any of them (%)"]
+    rows = [[name, *numbers, f"{100 * numbers[-1] / numbers[0]:.1f}"] for name, numbers in counts.items()]
+    print_table(headers, rows)
+    total, _, _, given_up = counts["All attacks"]
+    percent = 100 * given_up / total
+    if percent > GIVEN_UP_LIMIT:
+        return [f"{percent:.1f}% of the attacks use an IP or a device the user has given up"]
+    return []
+
+
 def conclusion(results, clues):
     """Return the last line: is the data too easy, and why.
 
@@ -135,12 +176,16 @@ def main():
         parts = {part: load_part(part, with_labels=True) for part in PARTS}
     except FileNotFoundError as error:
         raise SystemExit(str(error))  # only the message, without the long Python error
+    # The files don't say what the users have at the end, so the same history is created again in memory.
+    history, networks, normal_history = create_history(seed=42, weeks=24)
+    if [pair for part in PARTS for pair in parts[part]] != history:
+        raise SystemExit(f"The dataset on your computer is from another version. Create it again:\n{COMMAND}")
     alarms = check_history([login for part in PARTS for login, _ in parts[part]])
     results = {}
     for part in CHECKED_PARTS:
         for rule, percents in report_rules(part, parts[part], alarms).items():
             results[rule, part] = percents
-    clues = report_clues(parts)
+    clues = report_given_up(history, final_states(networks, normal_history, history)) + report_clues(parts)
     print(conclusion(results, clues))
 
 
