@@ -38,9 +38,12 @@ class Trip(NamedTuple):
     hotel_ip: str
 
 
-def create_normal_logins(user, start_date, days, rng):
-    """Return the user's (login, label) pairs in time order. rng is a random.Random."""
-    network = UserNetwork(user, rng)
+def create_normal_logins(network, start_date, days):
+    """Return the (login, label) pairs of the network's user, in time order.
+
+    The network remembers the user's current IPs. Calling this again with the same network continues from there.
+    """
+    user, rng = network.user, network.rng
     trips = plan_trips(user, start_date, days, network.used_ips, rng)
     pairs = []
     previous = None
@@ -174,7 +177,7 @@ def plan_trips(user, start_date, days, used_ips, rng):
 
 
 class UserNetwork:
-    """The user's current IP addresses in Israel. They change over time."""
+    """The user's current IP addresses in Israel. They change over time. rng is a random.Random."""
 
     def __init__(self, user, rng):
         self.user = user
