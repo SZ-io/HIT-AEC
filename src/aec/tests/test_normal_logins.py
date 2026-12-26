@@ -11,7 +11,7 @@ from generator import generate
 from generator.cities import CITIES
 from generator.generate import START_DATE, create_logins
 from generator.networks import PROVIDERS
-from generator.normal_logins import MAX_SPREADS, WEEKDAYS, create_normal_logins, create_pair, local_time
+from generator.normal_logins import MAX_SPREADS, WEEKDAYS, UserNetwork, create_normal_logins, create_pair, local_time
 from generator.travel import can_travel, distance_km, travel_hours
 from generator.users import create_users
 from login_event import LoginEvent, LoginLabel
@@ -171,7 +171,8 @@ def only_at_home(seed):
     user = replace(
         USERS[1]["user_08"], places={"home": 100, "work": 0, "phone_network": 0}, new_ip_percent=50
     )
-    return [login for login, _ in create_normal_logins(user, START_DATE, WEEKS * 7, Random(seed))], user
+    network = UserNetwork(user, Random(seed))
+    return [login for login, _ in create_normal_logins(network, START_DATE, WEEKS * 7)], user
 
 
 @pytest.mark.parametrize("seed", SEEDS)

@@ -112,16 +112,25 @@ class Attacker:
 def add_attacks(users, pairs, rng):
     """Return the pairs with the attacks added."""
     pairs = sorted(pairs, key=lambda pair: pair[0].timestamp)
+    logins = [login for login, _ in pairs]
+    return pairs + create_attacks(users, pairs, rng, logins[0].timestamp, period_end_times(logins), ATTACK_COUNTS)
+
+
+def create_attacks(users, pairs, rng, first_start, end_times, attack_counts):
+    """Return only the attacks. The pairs are the users' own logins, in time order.
+
+    The first period starts at first_start, and each one ends at its time in end_times.
+    attack_counts has the number of logins of each type in each period, like ATTACK_COUNTS.
+    """
     targets = [Target(user, [pair for pair in pairs if pair[0].user_id == user.user_id]) for user in users]
     attacker = Attacker(users, pairs, rng)
     # No attack has the same time as another login. Otherwise their order would show which one was added.
     used_times = {login.timestamp for login, _ in pairs}
-    end_times = period_end_times([login for login, _ in pairs])
 
     attacks = []
-    for attack_type, counts in ATTACK_COUNTS.items():
+    for attack_type, counts in attack_counts.items():
         turns = deque(rng.sample(targets, len(targets)))  # the users take turns, in random order
-        start = pairs[0][0].timestamp
+        start = first_start
         for end, count in zip(end_times, counts):
             for size in series_sizes(count, rng) if attack_type == "slow_attack" else [1] * count:
                 easy = happens(EASY_PERCENT, rng)
@@ -136,7 +145,7 @@ def add_attacks(users, pairs, rng):
                 used_times |= {login.timestamp for login, _ in added}
                 attacks += added
             start = end
-    return pairs + attacks
+    return attacks
 
 
 def series_sizes(count, rng):
