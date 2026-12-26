@@ -149,6 +149,10 @@ Every login is checked against `LoginEvent` when it is loaded, and keeps its tim
 - **Features need the earlier parts.** A feature such as "is this a new device for the user?" depends on the user's earlier logins. To calculate features for `validation`, also load `train`. For `test`, also load `train` and `validation`. Otherwise every user looks new at the start of each part.
 - **Attacks are more common in test than in real life**, about 16% of the logins. This is on purpose, so that there are enough of each type to measure it.
 
+### Is the data too easy?
+
+No. `DATA_CHECK.md` shows how many attacks simple rules catch, and the command to check it again.
+
 ## Live stream
 
 ```bash
