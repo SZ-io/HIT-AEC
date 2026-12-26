@@ -21,15 +21,16 @@ PHONES = {"iPhone", "Android"}
 COMPUTERS = {"MacBook", "Windows"}
 
 
-def without_surprises(seed):
+def logins_with(steps, seed):
+    """The history with only these extra steps. The attacks have their own tests."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(generate, "EXTRA_STEPS", [])
+        patch.setattr(generate, "EXTRA_STEPS", steps)
         return create_logins(seed, WEEKS)
 
 
 USERS = {seed: {user.user_id: user for user in create_users(seed)} for seed in SEEDS}
-BEFORE = {seed: without_surprises(seed) for seed in SEEDS}
-AFTER = {seed: create_logins(seed, WEEKS) for seed in SEEDS}
+BEFORE = {seed: logins_with([], seed) for seed in SEEDS}
+AFTER = {seed: logins_with([surprises.add_surprises], seed) for seed in SEEDS}
 
 each_seed = pytest.mark.parametrize("seed", SEEDS)
 each_kind = pytest.mark.parametrize("kind", KINDS)
@@ -73,7 +74,7 @@ def shift_day(user, login):
 
 
 def test_same_seed_gives_same_result():
-    assert create_logins(1, WEEKS) == AFTER[1]
+    assert logins_with([surprises.add_surprises], 1) == AFTER[1]
 
 
 @each_seed
@@ -90,7 +91,7 @@ def test_amounts_can_be_changed(monkeypatch):
     monkeypatch.setattr(
         surprises, "SURPRISE_PERCENT", {"business_trip": 0, "new_device": 0, "late_work": 3, "forgotten_password": 0}
     )
-    pairs = create_logins(1, WEEKS)
+    pairs = logins_with([surprises.add_surprises], 1)
     counts = Counter(label.scenario for _, label in pairs)
     assert set(counts) == {"normal", "regular_trip", "late_work"}
     assert counts["late_work"] / len(pairs) == pytest.approx(0.03, abs=0.002)
