@@ -24,11 +24,12 @@ pairs = create_logins(seed=42, weeks=24)  # the same seed always gives the same 
 login, label = pairs[0]                   # a LoginEvent and its LoginLabel
 ```
 
-The history starts on Sunday 2026-01-04 and is in time order. Everyday logins get the scenario `normal`, user 06's trips get `regular_trip`, and each harmless surprise has its own scenario name.
+The history starts on Sunday 2026-01-04 and is in time order. Everyday logins get the scenario `normal`, user 06's trips get `regular_trip`, and each harmless surprise and each type of attack has its own scenario name.
 
 - `generate.py` – `create_logins`, the one function that other code calls.
 - `normal_logins.py` – the everyday logins and trips of one user.
 - `surprises.py` – turns some of the normal logins into harmless surprises.
+- `attacks.py` – adds the attacks, as the last step.
 - `travel.py` – distance between cities, and whether the user can get there in time.
 
 ### Hours
@@ -76,26 +77,36 @@ Real users are sometimes unusual. These logins look a little suspicious, but the
 
 Users 06, 07, 09 and 14 have a spread of 3 hours, and a normal login can be up to 3 spreads from the usual hour. So 3-6 hours late is only 1-2 spreads for them, which happens often in their normal logins. Calling it `late_work` would give the same behaviour two different names. That's why only the other 11 users, with a spread of 2 hours or less, get this surprise.
 
-## Adding attacks
+## Attacks
 
-`attacks.py` (issue #8) can be added without changing `normal_logins.py`. It has a function like this:
+The attacker has the user's real password, so **every attack is an extra successful login**. The user's own logins stay unchanged. The label has `is_attack = true`, and both `attack_type` and `scenario` hold the type:
 
-```python
-from generator.normal_logins import create_pair
+| Type | MITRE ATT&CK | What happens |
+|---|---|---|
+| `password_guessing` | T1110 | 4-12 failed attempts, then a login. |
+| `mimic` | T1078 | Copies the user's usual city, hours, device and browser, with 0-1 failed attempts. Only the IP address, the provider or the mix of address and device is off. |
+| `known_network` | T1078 | Comes from an IP address the user has used before, but with a new device or browser, an odd hour, or both. |
+| `impossible_travel` | T1078 | A login from a city the user couldn't have reached since their previous login. |
+| `slow_attack` | T1110 | 3-6 logins by the same attacker on different days, within 10 days. Each has 1-3 failed attempts and only 1-2 unusual details. |
 
+### Amounts
 
-def add_attacks(users, pairs, rng):
-    login, label = create_pair(
-        rng, scenario=..., attack_type=..., user_id=..., timestamp=..., city=...,
-        device=..., browser=..., isp=..., ip=..., failed_attempts=...,
-    )
-    return pairs + [(login, label)]
-```
+**To change the amounts, edit `ATTACK_COUNTS` in `attacks.py`.** Each type has 8 logins in the first 60% of the period, 15 in the next 20% and 40 in the last 20%. Together that is 315. These are fixed numbers for a 24-week history, not percentages, and a short history may not have room for all of them.
 
-Then add the function to the list in `generate.py`: `EXTRA_STEPS = [add_surprises, add_attacks]`.
+**Attacks are much more common here than in real life:** about 6% of all logins, and about 16% in the last 20%. In a real company, almost all logins are harmless. We need this many at the end to measure each type properly. So the share of alarms that are real attacks will look better here than it would in real life.
 
-- `users` are the 15 users, and `pairs` are all the pairs so far. The function returns the new full list. It can also remove or replace pairs, as `surprises.py` does.
-- Use only the given `rng` for random choices, so that the same seed gives the same logins.
-- `create_pair` creates the ID, the country and the label. With an `attack_type`, the label says it is an attack.
-- Create timestamps with `local_time(day, hour, city)`, which sets the correct time zone.
-- `create_logins` sorts the pairs at the end. It doesn't check travel again.
+### Rules that keep the data from being too easy
+
+- **No new values.** Cities, providers and device and browser pairs are picked only from the normal logins, and new IP addresses come from the same ranges. The exception is 7-12 failed attempts: normal logins stop at 6.
+- **Known addresses.** At least a quarter of the attacks come from an IP address in the user's own earlier logins. In practice it is about 40%.
+- **Easy and hard.** About half of each type is easy, with more or larger differences, such as 7-12 failed attempts instead of 4-6. The label doesn't say which.
+- **Always something unusual.** Every attack differs from the user's own earlier logins in at least one of these details: IP address, device and browser, provider, city, hour (no earlier login within half an hour of it), or failed attempts (more than ever before). If the address and the device are both known, a pair that was never used together also counts. Attacks start only after a user's first 20 logins, because before that almost everything is new.
+- **Nothing gives an attack away.** IDs are created in the same way as for all logins, and no attack has the same time as another login.
+
+One unusual detail is often not enough to recognise an attack, because harmless logins have them too. For example, a hard `password_guessing` can look just like a `forgotten_password`. No model can catch them all.
+
+### Travel
+
+- **`impossible_travel` is clearly impossible:** it needs more than 120 km/h in a straight line inside Israel, or more than the speed of a direct flight (800 km/h) with no airport time. Hard ones use 60-95% of that shortest time, and easy ones 10-40%. The city is at least 30 km away.
+- **All other attacks are possible** from the login before and to the login after, by the same `can_travel` rule as the user's own logins.
+- **After every attack, the user's next login is possible too**, also after `impossible_travel`. In real life the user could log in from home a minute later, and then their own login would look impossible. We avoid that here, so that harmless logins don't look like attacks because of our own attacks.
