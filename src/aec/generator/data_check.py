@@ -7,6 +7,7 @@ It reads the saved dataset, prints the results and writes nothing.
 from collections import defaultdict
 
 from generator.attacks import ATTACK_COUNTS
+from generator.clue_search import CLUE_AUC, all_fields, meaningless_fields, search_clues
 from generator.dataset import PARTS, load_part
 from generator.surprises import SURPRISE_PERCENT
 from generator.travel import can_travel
@@ -93,11 +94,26 @@ def report_rules(part, pairs, alarms):
             print(f"TOO EASY: {rule} catches {caught:.1f}% with {false_alarms:.1f}% false alarms.\n")
 
 
+def report_clues(parts):
+    """Print what the two decision trees found."""
+    for title, make_fields in [("all raw fields", all_fields), ("only the meaningless fields", meaningless_fields)]:
+        auc, used = search_clues(parts["validation"], parts["test"], make_fields)
+        print(f"### Decision tree: {title}\n\nROC AUC on test: {auc:.3f}\n")
+        rows = sorted(used.items(), key=lambda item: -item[1][0])
+        print_table(
+            ["Field", "Share of the tree (%)", "AUC lost on test without it"],
+            [[name, f"{100 * share:.1f}", f"{lost:.3f}"] for name, (share, lost) in rows],
+        )
+        if make_fields is meaningless_fields and auc > CLUE_AUC:
+            print("ACCIDENTAL CLUE: these fields should say nothing about an attack.\n")
+
+
 def main():
     parts = {part: load_part(part, with_labels=True) for part in PARTS}
     alarms = check_history([login for part in PARTS for login, _ in parts[part]])
     for part in CHECKED_PARTS:
         report_rules(part, parts[part], alarms)
+    report_clues(parts)
 
 
 if __name__ == "__main__":

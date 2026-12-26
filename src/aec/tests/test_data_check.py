@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from generator.clue_search import all_fields, make_table, meaningless_fields, search_clues
 from generator.data_check import COMBINED_RULE, SIMPLE_RULES, check_history, check_rules, group_logins, is_too_easy
 from login_event import LoginEvent, LoginLabel
 
@@ -77,14 +78,15 @@ def test_a_later_login_does_not_change_an_earlier_answer():
     assert check_history([first, second])[second.login_id][NEW_IP]
 
 
-def test_groups():
-    def pair(scenario, attack_type=None):
-        new_login = login()
-        label = LoginLabel(
-            login_id=new_login.login_id, is_attack=bool(attack_type), attack_type=attack_type, scenario=scenario
-        )
-        return new_login, label
+def pair(scenario, attack_type=None, **changes):
+    new_login = login(**changes)
+    label = LoginLabel(
+        login_id=new_login.login_id, is_attack=bool(attack_type), attack_type=attack_type, scenario=scenario
+    )
+    return new_login, label
 
+
+def test_groups():
     groups = group_logins([pair("normal"), pair("regular_trip"), pair("late_work"), pair("mimic", "mimic")])
     sizes = {name: len(ids) for name, ids in groups.items() if ids}
     assert sizes == {"All attacks": 1, "mimic": 1, "All harmless": 3, "normal": 2, "late_work": 1}
@@ -95,3 +97,22 @@ def test_groups():
 )
 def test_too_easy_limits(caught, false_alarms, too_easy):
     assert is_too_easy(caught, false_alarms) == too_easy
+
+
+def test_position_is_a_share_of_the_file():
+    fields, _ = make_table([pair("normal") for _ in range(5)], meaningless_fields)
+    assert [f["position"] for f in fields] == [0, 0.25, 0.5, 0.75, 1]
+
+
+@pytest.mark.parametrize("make_fields", [all_fields, meaningless_fields])
+def test_a_planted_clue_is_found(make_fields):
+    # Every third login is an attack, and all attacks are at second 7.
+    def logins_with_clue():
+        return [
+            pair("mimic", "mimic", timestamp=START.replace(second=7)) if i % 3 == 0 else pair("normal", hours=i)
+            for i in range(90)
+        ]
+
+    auc, used = search_clues(logins_with_clue(), logins_with_clue(), make_fields)
+    assert auc > 0.99
+    assert "second" in used
