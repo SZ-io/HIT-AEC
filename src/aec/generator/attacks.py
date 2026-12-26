@@ -6,6 +6,7 @@ The user's own logins stay unchanged.
 
 from collections import deque
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from generator.cities import CITIES
@@ -28,7 +29,7 @@ EASY_PERCENT = 50  # attacks that are easy to spot. The others are hard.
 KNOWN_IP_PERCENT = 33  # for password_guessing, mimic and slow_attack. known_network always has a known IP.
 
 MIN_EARLIER_LOGINS = 20  # before that, almost everything about a user is new
-MAX_TRIES = 200  # for each user, before it is the next user's turn
+MAX_TRIES = 2000  # for each user, before it is the next user's turn. With 200, some users were often skipped.
 MAX_UNUSUAL_DETAILS = {"mimic": 2, "slow_attack": 2}  # these two are quiet
 
 ATTEMPTS_HARD = (4, 6)  # overlaps with forgotten_password on purpose
@@ -46,11 +47,19 @@ SERIES_DAYS = 10
 UNUSUAL_HOUR_GAP = 0.5  # an hour is unusual if no earlier login was within half an hour of it
 
 
-class Target:
-    """One user, with their own logins and the attacks on them so far."""
+class FinalState(NamedTuple):
+    """What one user has at the end of the history. generate.py creates it."""
 
-    def __init__(self, user, pairs):
+    ips: set  # the current IP addresses at home, at work and on the phone, as text
+    replaced_devices: set  # the devices that the user replaced and doesn't have any more
+
+
+class Target:
+    """One user, with their own logins, their final state and the attacks on them so far."""
+
+    def __init__(self, user, pairs, final_state):
         self.user = user
+        self.final_state = final_state
         self.own = [login for login, _ in pairs]
         history = History(user, pairs)
         self.days = [history.shift_day(i) for i in range(len(pairs))]
@@ -109,20 +118,24 @@ class Attacker:
         return int(happens(20, self.rng))
 
 
-def add_attacks(users, pairs, rng):
-    """Return the pairs with the attacks added."""
+def add_attacks(users, pairs, rng, final_states):
+    """Return the pairs with the attacks added. final_states is {user_id: FinalState}."""
     pairs = sorted(pairs, key=lambda pair: pair[0].timestamp)
     logins = [login for login, _ in pairs]
-    return pairs + create_attacks(users, pairs, rng, logins[0].timestamp, period_end_times(logins), ATTACK_COUNTS)
+    end_times = period_end_times(logins)
+    return pairs + create_attacks(users, pairs, rng, logins[0].timestamp, end_times, ATTACK_COUNTS, final_states)
 
 
-def create_attacks(users, pairs, rng, first_start, end_times, attack_counts):
+def create_attacks(users, pairs, rng, first_start, end_times, attack_counts, final_states):
     """Return only the attacks. The pairs are the users' own logins, in time order.
 
     The first period starts at first_start, and each one ends at its time in end_times.
     attack_counts has the number of logins of each type in each period, like ATTACK_COUNTS.
     """
-    targets = [Target(user, [pair for pair in pairs if pair[0].user_id == user.user_id]) for user in users]
+    targets = [
+        Target(user, [pair for pair in pairs if pair[0].user_id == user.user_id], final_states[user.user_id])
+        for user in users
+    ]
     attacker = Attacker(users, pairs, rng)
     # No attack has the same time as another login. Otherwise their order would show which one was added.
     used_times = {login.timestamp for login, _ in pairs}
@@ -178,6 +191,8 @@ def try_attack(attack_type, target, period, size, known_ip, easy, attacker, used
             login = pair[0]
             others = target.own + target.attacks + [added for added, _ in new_pairs]
             if not start <= login.timestamp < end or login.timestamp in used_times:
+                break
+            if given_up_details(login, target.own, target.final_state):
                 break
             if not fits(login, others, target, attack_type):
                 break
@@ -316,6 +331,26 @@ def fits(login, others, target, attack_type):
         return False
     hours = (login.timestamp - before.timestamp).total_seconds() / 3600
     return hours < shortest_hours(before.city, login.city)
+
+
+def given_up_details(login, own, final_state):
+    """The details that the user had before this login, but had already given up: "ip", "device".
+
+    The device is compared without the browser: a replaced iPhone is given up with any browser.
+    The user still has a detail if they use it again later, or have it at the end of the history. The end
+    matters because an IP address that is still in use may just not have another login before the history ends.
+    """
+    ip, device = login.ip_address, login.device
+    earlier = [e for e in own if e.timestamp < login.timestamp]
+    later = [e for e in own if e.timestamp > login.timestamp]
+    given_up = []
+    if any(e.ip_address == ip for e in earlier) and not any(e.ip_address == ip for e in later):
+        if str(ip) not in final_state.ips:
+            given_up.append("ip")
+    if any(e.device == device for e in earlier) and not any(e.device == device for e in later):
+        if device in final_state.replaced_devices:
+            given_up.append("device")
+    return given_up
 
 
 def unusual_details(login, earlier):

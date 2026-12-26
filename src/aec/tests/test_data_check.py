@@ -3,8 +3,19 @@ from uuid import uuid4
 
 import pytest
 
+from generator import data_check, dataset
+from generator.attacks import FinalState
 from generator.clue_search import all_fields, make_table, meaningless_fields, search_clues
-from generator.data_check import COMBINED_RULE, SIMPLE_RULES, check_history, check_rules, group_logins, is_too_easy
+from generator.data_check import (
+    COMBINED_RULE,
+    SIMPLE_RULES,
+    check_history,
+    check_rules,
+    conclusion,
+    count_given_up,
+    group_logins,
+    is_too_easy,
+)
 from login_event import LoginEvent, LoginLabel
 
 NEW_IP, NEW_DEVICE, NEW_PROVIDER, FAILED_ATTEMPTS, IMPOSSIBLE_TRAVEL = SIMPLE_RULES
@@ -97,6 +108,49 @@ def test_groups():
 )
 def test_too_easy_limits(caught, false_alarms, too_easy):
     assert is_too_easy(caught, false_alarms) == too_easy
+
+
+def test_given_up_values_are_counted():
+    used, attack = pair("normal"), pair("mimic", "mimic", hours=24)
+    replaced = {"user_01": FinalState(ips=set(), replaced_devices={"MacBook"})}
+    current = {"user_01": FinalState(ips={"79.176.0.1"}, replaced_devices=set())}
+    assert count_given_up([used, attack], replaced)["mimic"] == (1, 1, 1, 1)
+    assert count_given_up([used, attack], current)["All attacks"] == (1, 0, 0, 0)
+    # A replaced device counts also with another browser.
+    other_browser = pair("mimic", "mimic", hours=24, browser="Firefox", ip_address="79.176.0.2")
+    assert count_given_up([used, other_browser], replaced)["mimic"] == (1, 0, 1, 1)
+
+
+def test_an_old_dataset_gives_a_clear_message(monkeypatch):
+    monkeypatch.setattr(data_check, "load_part", lambda part, with_labels: [pair("normal")])
+    with pytest.raises(SystemExit) as stopped:
+        data_check.main()
+    assert "another version" in stopped.value.code
+    assert "python -m generator.dataset" in stopped.value.code
+
+
+def test_conclusion_when_the_data_is_not_too_easy():
+    line = conclusion({("weak", "validation"): (20, 1), ("best", "test"): (51.54, 9.7)}, clues=[])
+    assert line.startswith("RESULT: the data is NOT too easy.")
+    assert '"best", catches only 51.5% of the attacks in test with 9.7% false alarms' in line
+    assert "\n" not in line
+
+
+def test_conclusion_when_the_data_is_too_easy():
+    results = {("weak", "test"): (20, 1), ("strong", "test"): (90, 2)}
+    line = conclusion(results, clues=[])
+    assert line.startswith("RESULT: the data is TOO EASY, because")
+    assert "strong" in line and "weak" not in line
+    # An accidental clue is also a reason.
+    assert "TOO EASY, because a clue." in conclusion({("weak", "test"): (20, 1)}, clues=["a clue"])
+
+
+def test_missing_dataset_gives_a_clear_message(monkeypatch, tmp_path):
+    monkeypatch.setattr(dataset, "DATA_FOLDER", tmp_path)
+    with pytest.raises(SystemExit) as stopped:
+        data_check.main()
+    assert "There is no dataset" in stopped.value.code
+    assert "python -m generator.dataset" in stopped.value.code
 
 
 def test_position_is_a_share_of_the_file():

@@ -11,7 +11,7 @@ from random import Random
 
 from generator.attacks import ATTACK_COUNTS, create_attacks
 from generator.dataset import DATA_FOLDER, write_records
-from generator.generate import START_DATE, create_history
+from generator.generate import START_DATE, create_history, final_states, replaced_devices
 from generator.normal_logins import create_normal_logins
 from generator.surprises import BROWSER_CHANGES, add_surprises, change
 from generator.travel import can_travel
@@ -59,6 +59,7 @@ def create_live_logins(seed=42, weeks=24, live_weeks=4, include_attacks=False):
         pairs = create_normal_logins(network, start_date, live_weeks * 7)
         pairs = [use_new_device(pair, new_devices.get(user_id, {})) for pair in pairs]
         live += remove_too_early(pairs, history, user_id)
+    normal_live = live
     live = in_time_order(add_surprises(users, live, Random(f"{seed} live add_surprises")))
 
     if include_attacks:
@@ -66,18 +67,10 @@ def create_live_logins(seed=42, weeks=24, live_weeks=4, include_attacks=False):
         own_logins = [pair for pair in history if not pair[1].is_attack] + live
         start, end = history[-1][0].timestamp, live[-1][0].timestamp
         counts = {attack_type: [LIVE_ATTACKS_PER_TYPE] for attack_type in ATTACK_COUNTS}
-        live += create_attacks(users, own_logins, Random(f"{seed} live add_attacks"), start, [end], counts)
+        # What the users have at the end of the stream, not of the dataset.
+        final = final_states(networks, normal_history + normal_live, own_logins)
+        live += create_attacks(users, own_logins, Random(f"{seed} live add_attacks"), start, [end], counts, final)
     return in_time_order(live)
-
-
-def replaced_devices(normal_history, history):
-    """Return {user_id: {old device: new device}} for the devices that were replaced during the dataset."""
-    old_device = {login.login_id: login.device for login, _ in normal_history}
-    replaced = {}
-    for login, label in history:
-        if not label.is_attack and login.device != old_device[login.login_id]:
-            replaced.setdefault(login.user_id, {})[old_device[login.login_id]] = login.device
-    return replaced
 
 
 def use_new_device(pair, new_devices):

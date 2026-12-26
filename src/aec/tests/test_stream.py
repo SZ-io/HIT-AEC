@@ -14,9 +14,9 @@ from login_event import LoginEvent, LoginLabel
 SEED, WEEKS = 42, 24
 ATTACK_TYPES = {"password_guessing", "mimic", "known_network", "impossible_travel", "slow_attack"}
 
-# The logins and labels of the default dataset, from before the stream was added. If you change the
+# The logins and labels of the default dataset, after the fix for given-up IPs and devices. If you change the
 # users, surprises or attacks on purpose, this test fails, and the new hash belongs here.
-DATASET_HASH = "ef276995bbc88d557c6c56290535fc6140d0f9ecfb25ac8967e9c42df3579527"
+DATASET_HASH = "279133832cd925d172b10c37c55f0fe160723ae27dd114b0eb596576ed05f69b"
 
 with_and_without_attacks = pytest.mark.parametrize("live", [False, True], indirect=True, ids=["normal", "attacks"])
 

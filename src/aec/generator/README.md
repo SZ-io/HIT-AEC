@@ -85,7 +85,7 @@ The attacker has the user's real password, so **every attack is an extra success
 |---|---|---|
 | `password_guessing` | T1110 | 4-12 failed attempts, then a login. |
 | `mimic` | T1078 | Copies the user's usual city, hours, device and browser, with 0-1 failed attempts. Only the IP address, the provider or the mix of address and device is off. |
-| `known_network` | T1078 | Comes from an IP address the user has used before, but with a new device or browser, an odd hour, or both. |
+| `known_network` | T1078 | Comes from an IP address the user has used before and still has, but with a new device or browser, an odd hour, or both. |
 | `impossible_travel` | T1078 | A login from a city the user couldn't have reached since their previous login. |
 | `slow_attack` | T1110 | 3-6 logins by the same attacker on different days, within 10 days. Each has 1-3 failed attempts and only 1-2 unusual details. |
 
@@ -99,6 +99,7 @@ The attacker has the user's real password, so **every attack is an extra success
 
 - **No new values.** Cities, providers and device and browser pairs are picked only from the normal logins, and new IP addresses come from the same ranges. The exception is 7-12 failed attempts: normal logins stop at 6.
 - **Known addresses.** At least a quarter of the attacks come from an IP address in the user's own earlier logins. In practice it is about 40%.
+- **Nothing the user gave up.** An attack uses an IP address or a device that the user had before only if they still have it: they use it again later, or have it at the end of the history. So no attack comes from a replaced address, a replaced device (with any browser) or a cafe the user visited once. An attacker's own new address can still repeat in a `slow_attack` series.
 - **Easy and hard.** About half of each type is easy, with more or larger differences, such as 7-12 failed attempts instead of 4-6. The label doesn't say which.
 - **Always something unusual.** Every attack differs from the user's own earlier logins in at least one of these details: IP address, device and browser, provider, city, hour (no earlier login within half an hour of it), or failed attempts (more than ever before). If the address and the device are both known, a pair that was never used together also counts. Attacks start only after a user's first 20 logins, because before that almost everything is new.
 - **Nothing gives an attack away.** IDs are created in the same way as for all logins, and no attack has the same time as another login.
@@ -140,6 +141,8 @@ pairs = load_part("train", with_labels=True)     # (LoginEvent, LoginLabel) pair
 logins = load_part("test", with_labels=False)    # only the logins. The label file is never opened.
 other = load_part("test", with_labels=False, folder=dataset_folder(seed=7, weeks=12))
 ```
+
+If the dataset is not on your computer yet, you get a message with the command to run.
 
 Every login is checked against `LoginEvent` when it is loaded, and keeps its time zone, such as `+03:00`.
 
@@ -183,5 +186,5 @@ login = next(logins)  # one LoginEvent. A for loop works too.
 - **It starts after the dataset's last login.** The dataset's last shifts can end after midnight, so the few logins of the first day that would come before that, or that the user couldn't reach in time, are left out.
 - **The times are simulated.** They continue from the end of the dataset, in June 2026, and are not today's date.
 - **Harmless surprises are included**, at the same rates as in the dataset.
-- **Attacks:** 5 logins of each type, 25 in total and about 3% of the stream. To change this, edit `LIVE_ATTACKS_PER_TYPE` in `stream.py`. The normal logins are the same with and without attacks.
+- **Attacks:** 5 logins of each type, 25 in total and about 3% of the stream. To change this, edit `LIVE_ATTACKS_PER_TYPE` in `stream.py`. The normal logins are the same with and without attacks. The rules of the attacks are the same as in the dataset.
 - **Labels:** only with `--attacks`, the labels of all the logins chosen for the stream, also the normal ones, are saved in `src/aec/data/live_seed_42_weeks_24_labels.jsonl`. Each run with attacks replaces the file. It is not committed to GitHub.
