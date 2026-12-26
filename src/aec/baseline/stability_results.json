@@ -1,0 +1,1407 @@
+{
+  "test_logins": 208,
+  "test_attacks": 8,
+  "summary": {
+    "isolation_forest": {
+      "runs": 100,
+      "caught": {
+        "average": 3.4,
+        "lowest": 0,
+        "highest": 7
+      },
+      "false_alarms": {
+        "average": 5.03,
+        "lowest": 1,
+        "highest": 13
+      },
+      "runs_with_5_or_more_caught": 24
+    },
+    "unknown_ip_rule": {
+      "runs": 100,
+      "caught": {
+        "average": 8.0,
+        "lowest": 8,
+        "highest": 8
+      },
+      "false_alarms": {
+        "average": 22.87,
+        "lowest": 13,
+        "highest": 34
+      },
+      "runs_with_5_or_more_caught": 100
+    },
+    "same_datasets_comparison": {
+      "isolation_forest": {
+        "runs": 20,
+        "caught": {
+          "average": 3.05,
+          "lowest": 0,
+          "highest": 6
+        },
+        "false_alarms": {
+          "average": 4.65,
+          "lowest": 2,
+          "highest": 10
+        },
+        "runs_with_5_or_more_caught": 4
+      },
+      "autoencoder": {
+        "runs": 20,
+        "caught": {
+          "average": 2.1,
+          "lowest": 0,
+          "highest": 5
+        },
+        "false_alarms": {
+          "average": 3.05,
+          "lowest": 0,
+          "highest": 10
+        },
+        "runs_with_5_or_more_caught": 2
+      }
+    }
+  },
+  "seeds_of_first_run": {
+    "base": 1000,
+    "harder": 2000,
+    "split": 3000,
+    "model": 4000
+  },
+  "each_run": {
+    "isolation_forest": [
+      {
+        "flagged": 5,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 10,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 4,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 4,
+        "caught": 0,
+        "missed": 8,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 4,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 11,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 8,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 9,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 6,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 10,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 10,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 6,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 8,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 15,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 8,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 8,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 5,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 5,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 4,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 11,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 6,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 4,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 7,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 8,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 3,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 10,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 14,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 8,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 14,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 6,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 12,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 10,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 10,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 8,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 10,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 7,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 12,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 18,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 13
+      },
+      {
+        "flagged": 12,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 10,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 6,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 6,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 8,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 8,
+        "caught": 7,
+        "missed": 1,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 8,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 5,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 5,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 16,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 12
+      },
+      {
+        "flagged": 12,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 8
+      },
+      {
+        "flagged": 11,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 7,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 8,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 8,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 14,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 9
+      },
+      {
+        "flagged": 11,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 12,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 8,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 3,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 11,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 8,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 7,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 13,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 6,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 7,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 14,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 12,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 8
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 6,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 7,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 12,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 8,
+        "caught": 6,
+        "missed": 2,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 8,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 9,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 7,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 9,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 8,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 3,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 10,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 6,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 4,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 5,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 10,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 10,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 6,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 11,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 7
+      },
+      {
+        "flagged": 10,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 5
+      }
+    ],
+    "unknown_ip_rule": [
+      {
+        "flagged": 30,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 22
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 40,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 32
+      },
+      {
+        "flagged": 27,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 19
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 36,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 28
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      },
+      {
+        "flagged": 26,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 18
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 30,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 22
+      },
+      {
+        "flagged": 25,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 17
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 37,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 29
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      },
+      {
+        "flagged": 25,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 17
+      },
+      {
+        "flagged": 42,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 34
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 39,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 31
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 40,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 32
+      },
+      {
+        "flagged": 38,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 30
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 22,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 14
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 40,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 32
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 21,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 13
+      },
+      {
+        "flagged": 26,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 18
+      },
+      {
+        "flagged": 22,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 14
+      },
+      {
+        "flagged": 30,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 22
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 22,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 14
+      },
+      {
+        "flagged": 32,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 24
+      },
+      {
+        "flagged": 26,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 18
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 37,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 29
+      },
+      {
+        "flagged": 24,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 16
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      },
+      {
+        "flagged": 42,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 34
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      },
+      {
+        "flagged": 27,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 19
+      },
+      {
+        "flagged": 29,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 21
+      },
+      {
+        "flagged": 27,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 19
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 28,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 20
+      },
+      {
+        "flagged": 27,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 19
+      },
+      {
+        "flagged": 34,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 26
+      },
+      {
+        "flagged": 27,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 19
+      },
+      {
+        "flagged": 25,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 17
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 33,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 25
+      },
+      {
+        "flagged": 35,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 27
+      },
+      {
+        "flagged": 31,
+        "caught": 8,
+        "missed": 0,
+        "false_alarms": 23
+      }
+    ],
+    "autoencoder": [
+      {
+        "flagged": 4,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 2,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 0,
+        "caught": 0,
+        "missed": 8,
+        "false_alarms": 0
+      },
+      {
+        "flagged": 5,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 9,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 3,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 4,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 7,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 4,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 2
+      },
+      {
+        "flagged": 1,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 0
+      },
+      {
+        "flagged": 5,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 3
+      },
+      {
+        "flagged": 4,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 6,
+        "caught": 2,
+        "missed": 6,
+        "false_alarms": 4
+      },
+      {
+        "flagged": 6,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 5
+      },
+      {
+        "flagged": 10,
+        "caught": 0,
+        "missed": 8,
+        "false_alarms": 10
+      },
+      {
+        "flagged": 13,
+        "caught": 5,
+        "missed": 3,
+        "false_alarms": 8
+      },
+      {
+        "flagged": 4,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 9,
+        "caught": 3,
+        "missed": 5,
+        "false_alarms": 6
+      },
+      {
+        "flagged": 2,
+        "caught": 1,
+        "missed": 7,
+        "false_alarms": 1
+      },
+      {
+        "flagged": 5,
+        "caught": 4,
+        "missed": 4,
+        "false_alarms": 1
+      }
+    ]
+  },
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "Faker": "40.54.0",
+    "scikit-learn": "1.9.1",
+    "keras": "3.15.1",
+    "torch": "2.15.0"
+  }
+}
