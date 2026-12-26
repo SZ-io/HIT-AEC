@@ -110,3 +110,41 @@ One unusual detail is often not enough to recognise an attack, because harmless 
 - **`impossible_travel` is clearly impossible:** it needs more than 120 km/h in a straight line inside Israel, or more than the speed of a direct flight (800 km/h) with no airport time. Hard ones use 60-95% of that shortest time, and easy ones 10-40%. The city is at least 30 km away.
 - **All other attacks are possible** from the login before and to the login after, by the same `can_travel` rule as the user's own logins.
 - **After every attack, the user's next login is possible too**, also after `impossible_travel`. In real life the user could log in from home a minute later, and then their own login would look impossible. We avoid that here, so that harmless logins don't look like attacks because of our own attacks.
+
+## Dataset
+
+```bash
+python -m generator.dataset --seed 42 --weeks 24   # from src/aec. These are also the defaults.
+```
+
+This saves the logins in `src/aec/data/seed_42_weeks_24/`, split by time and not randomly, so the models are always tested on logins that come after their training data:
+
+| Part | Share of the period |
+|---|---|
+| `train` | first 60% |
+| `validation` | next 20% |
+| `test` | last 20% |
+
+The boundaries are in `periods.py`, and `attacks.py` uses the same ones. The shares are of the time, not of the number of logins.
+
+- `train_logins.jsonl` – the logins, one JSON record per line, in the format of `LOGIN_FORMAT.md`. It never contains a label, attack type or scenario.
+- `train_labels.jsonl` – the labels of the same logins, linked by `login_id`. `validation` and `test` have the same two files.
+- `info.json` – the seed, the weeks, the library versions, and for each part its first and last login time and the number of logins of each type. `normal` includes the regular trips of user 06.
+
+**The dataset is not committed to GitHub.** Anyone can create it again with the command, and the same seed and weeks give identical files. A different Python or pydantic version changes at least `info.json`. Use at least 6 weeks: a shorter history has fewer attacks, and below 4 weeks some types can be missing completely.
+
+```python
+from generator.dataset import dataset_folder, load_part
+
+pairs = load_part("train", with_labels=True)     # (LoginEvent, LoginLabel) pairs, like create_logins
+logins = load_part("test", with_labels=False)    # only the logins. The label file is never opened.
+other = load_part("test", with_labels=False, folder=dataset_folder(seed=7, weeks=12))
+```
+
+Every login is checked against `LoginEvent` when it is loaded, and keeps its time zone, such as `+03:00`.
+
+### Before you train or test a model
+
+- **Train still contains a few attacks**, 8 of each type. The models will learn only from its normal logins, so remove the attacks first, using the labels.
+- **Features need the earlier parts.** A feature such as "is this a new device for the user?" depends on the user's earlier logins. To calculate features for `validation`, also load `train`. For `test`, also load `train` and `validation`. Otherwise every user looks new at the start of each part.
+- **Attacks are more common in test than in real life**, about 16% of the logins. This is on purpose, so that there are enough of each type to measure it.
