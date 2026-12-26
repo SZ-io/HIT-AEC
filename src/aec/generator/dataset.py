@@ -17,6 +17,7 @@ from generator.surprises import SURPRISE_PERCENT
 from login_event import LoginEvent, LoginLabel
 
 DATA_FOLDER = Path(__file__).parent.parent / "data"  # not committed to GitHub
+COMMAND = "python -m generator.dataset"  # creates the default dataset
 PARTS = ["train", "validation", "test"]  # the periods of periods.py, in the same order
 
 
@@ -67,6 +68,8 @@ def load_part(part, with_labels, folder=None):
     if part not in PARTS:
         raise ValueError(f"part must be one of {PARTS}")
     folder = Path(folder or dataset_folder())
+    if not logins_file(folder, part).exists():
+        raise FileNotFoundError(f"There is no dataset in {folder}. To create it, run this from src/aec:\n{COMMAND}")
     logins = read_records(logins_file(folder, part), LoginEvent)
     if not with_labels:
         return logins

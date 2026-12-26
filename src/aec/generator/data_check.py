@@ -80,7 +80,7 @@ def print_table(headers, rows):
 
 
 def report_rules(part, pairs, alarms):
-    """Print the tables of one part."""
+    """Print the tables of one part. Return {rule: (percent caught, percent false alarms)}."""
     groups = group_logins(pairs)
     names = list(groups)
     split = names.index("All harmless")
@@ -88,14 +88,15 @@ def report_rules(part, pairs, alarms):
         print(f"### {part}: {title} (%)\n")
         rows = [[rule] + [f"{alarm_percent(rule, groups[name], alarms):.1f}" for name in columns] for rule in RULES]
         print_table(["Rule"] + [f"{name} ({len(groups[name])})" for name in columns], rows)
-    for rule in RULES:
-        caught, false_alarms = [alarm_percent(rule, groups[name], alarms) for name in ("All attacks", "All harmless")]
-        if is_too_easy(caught, false_alarms):
-            print(f"TOO EASY: {rule} catches {caught:.1f}% with {false_alarms:.1f}% false alarms.\n")
+    return {
+        rule: tuple(alarm_percent(rule, groups[name], alarms) for name in ("All attacks", "All harmless"))
+        for rule in RULES
+    }
 
 
 def report_clues(parts):
-    """Print what the two decision trees found."""
+    """Print what the two decision trees found. Return the accidental clues, as a list of sentences."""
+    clues = []
     for title, make_fields in [("all raw fields", all_fields), ("only the meaningless fields", meaningless_fields)]:
         auc, used = search_clues(parts["validation"], parts["test"], make_fields)
         print(f"### Decision tree: {title}\n\nROC AUC on test: {auc:.3f}\n")
@@ -105,15 +106,42 @@ def report_clues(parts):
             [[name, f"{100 * share:.1f}", f"{lost:.3f}"] for name, (share, lost) in rows],
         )
         if make_fields is meaningless_fields and auc > CLUE_AUC:
-            print("ACCIDENTAL CLUE: these fields should say nothing about an attack.\n")
+            clues.append(f"the meaningless fields give attacks away (ROC AUC {auc:.3f}, the limit is {CLUE_AUC:.2f})")
+    return clues
+
+
+def conclusion(results, clues):
+    """Return the last line: is the data too easy, and why.
+
+    results is {(rule, part): (percent caught, percent false alarms)}, and clues is a list of sentences.
+    """
+    limits = f"the limit is more than {TOO_EASY_CAUGHT}% with {TOO_EASY_FALSE_ALARMS}% or less"
+    reasons = [
+        f'rule "{rule}" catches {caught:.1f}% of the attacks in {part} with {false_alarms:.1f}% false alarms ({limits})'
+        for (rule, part), (caught, false_alarms) in results.items()
+        if is_too_easy(caught, false_alarms)
+    ]
+    if reasons + clues:
+        return "RESULT: the data is TOO EASY, because " + ", and ".join(reasons + clues) + "."
+    (rule, part), (caught, false_alarms) = max(results.items(), key=lambda item: item[1][0])
+    return (
+        f'RESULT: the data is NOT too easy. The best rule, "{rule}", catches only {caught:.1f}% of the attacks '
+        f"in {part} with {false_alarms:.1f}% false alarms ({limits}), and no accidental clue was found."
+    )
 
 
 def main():
-    parts = {part: load_part(part, with_labels=True) for part in PARTS}
+    try:
+        parts = {part: load_part(part, with_labels=True) for part in PARTS}
+    except FileNotFoundError as error:
+        raise SystemExit(str(error))  # only the message, without the long Python error
     alarms = check_history([login for part in PARTS for login, _ in parts[part]])
+    results = {}
     for part in CHECKED_PARTS:
-        report_rules(part, parts[part], alarms)
-    report_clues(parts)
+        for rule, percents in report_rules(part, parts[part], alarms).items():
+            results[rule, part] = percents
+    clues = report_clues(parts)
+    print(conclusion(results, clues))
 
 
 if __name__ == "__main__":

@@ -141,6 +141,8 @@ logins = load_part("test", with_labels=False)    # only the logins. The label fi
 other = load_part("test", with_labels=False, folder=dataset_folder(seed=7, weeks=12))
 ```
 
+If the dataset is not on your computer yet, you get a message with the command to run.
+
 Every login is checked against `LoginEvent` when it is loaded, and keeps its time zone, such as `+03:00`.
 
 ### Before you train or test a model
