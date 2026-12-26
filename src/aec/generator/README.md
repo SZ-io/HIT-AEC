@@ -24,10 +24,11 @@ pairs = create_logins(seed=42, weeks=24)  # the same seed always gives the same 
 login, label = pairs[0]                   # a LoginEvent and its LoginLabel
 ```
 
-The history starts on Sunday 2026-01-04 and is in time order. Everyday logins get the scenario `normal`, and user 06's trips get `regular_trip`.
+The history starts on Sunday 2026-01-04 and is in time order. Everyday logins get the scenario `normal`, user 06's trips get `regular_trip`, and each harmless surprise has its own scenario name.
 
 - `generate.py` – `create_logins`, the one function that other code calls.
 - `normal_logins.py` – the everyday logins and trips of one user.
+- `surprises.py` – turns some of the normal logins into harmless surprises.
 - `travel.py` – distance between cities, and whether the user can get there in time.
 
 ### Hours
@@ -53,26 +54,48 @@ A user can only log in from a city they had time to reach since their last login
 
 If a day's logins are impossible, their hours are drawn again, up to 100 times. If that fails, the day gets one login fewer. This is rare, and happens mostly on the day after a flight from New York.
 
-## Adding surprises and attacks
+## Harmless surprises
 
-`surprises.py` (issue #7) and `attacks.py` (issue #8) can be added without changing `normal_logins.py`. Each one has a function like this:
+Real users are sometimes unusual. These logins look a little suspicious, but their label is "not an attack":
+
+| Scenario | What happens | Percent of all logins |
+|---|---|---|
+| `business_trip` | A user who doesn't usually travel goes abroad for 2-5 days. All logins on those days come from one city, with one hotel IP, a local provider and local time. | 2 |
+| `new_device` | A user replaces a phone or computer with a type they never had, and keeps using it. Only the first 5 logins get this scenario. After that it's normal. | 1 |
+| `late_work` | The last login of a day moves to 3-6 hours after the user's usual hour. | 1.5 |
+| `forgotten_password` | 3-6 failed attempts before a login from an IP and a device the user already used. | 1.5 |
+
+**To change the amounts, edit `SURPRISE_PERCENT` in `surprises.py`.** Trips and new devices come in groups, so the result is close to these numbers, not exact.
+
+- **Spread over time:** the period is split into 5 equal parts, and each part gets a fifth of every kind. So the first 60%, the next 20% and the last 20% all have some of each. A very short history, such as 2 weeks, can miss some.
+- **Spread over users:** the users take turns in random order.
+- **No logins are added or removed.** A surprise changes a `normal` login and keeps its ID. All other logins stay the same, except that a new device also replaces the old one in the user's later logins.
+- **Travel stays possible:** a trip or a late login is used only if `can_travel` allows it. Otherwise another one is picked.
+
+### Why 4 users have no late work
+
+Users 06, 07, 09 and 14 have a spread of 3 hours, and a normal login can be up to 3 spreads from the usual hour. So 3-6 hours late is only 1-2 spreads for them, which happens often in their normal logins. Calling it `late_work` would give the same behaviour two different names. That's why only the other 11 users, with a spread of 2 hours or less, get this surprise.
+
+## Adding attacks
+
+`attacks.py` (issue #8) can be added without changing `normal_logins.py`. It has a function like this:
 
 ```python
 from generator.normal_logins import create_pair
 
 
-def add_surprises(users, pairs, rng):
+def add_attacks(users, pairs, rng):
     login, label = create_pair(
-        rng, scenario="new_device", user_id=..., timestamp=..., city=...,
-        device=..., browser=..., isp=..., ip=..., failed_attempts=0,
+        rng, scenario=..., attack_type=..., user_id=..., timestamp=..., city=...,
+        device=..., browser=..., isp=..., ip=..., failed_attempts=...,
     )
     return pairs + [(login, label)]
 ```
 
 Then add the function to the list in `generate.py`: `EXTRA_STEPS = [add_surprises, add_attacks]`.
 
-- `users` are the 15 users, and `pairs` are all the pairs so far. The function returns the new full list. It can also remove or replace pairs, for example the normal logins during a business trip.
+- `users` are the 15 users, and `pairs` are all the pairs so far. The function returns the new full list. It can also remove or replace pairs, as `surprises.py` does.
 - Use only the given `rng` for random choices, so that the same seed gives the same logins.
-- `create_pair` creates the ID, the country and the label. For an attack, also give it an `attack_type`.
+- `create_pair` creates the ID, the country and the label. With an `attack_type`, the label says it is an attack.
 - Create timestamps with `local_time(day, hour, city)`, which sets the correct time zone.
-- `create_logins` sorts the pairs at the end. It doesn't check travel again, so a harmless surprise must check it with `can_travel`.
+- `create_logins` sorts the pairs at the end. It doesn't check travel again.
