@@ -148,3 +148,36 @@ Every login is checked against `LoginEvent` when it is loaded, and keeps its tim
 - **Train still contains a few attacks**, 8 of each type. The models will learn only from its normal logins, so remove the attacks first, using the labels.
 - **Features need the earlier parts.** A feature such as "is this a new device for the user?" depends on the user's earlier logins. To calculate features for `validation`, also load `train`. For `test`, also load `train` and `validation`. Otherwise every user looks new at the start of each part.
 - **Attacks are more common in test than in real life**, about 16% of the logins. This is on purpose, so that there are enough of each type to measure it.
+
+## Live stream
+
+```bash
+python -m generator.stream --seconds 1.5 --count 100   # from src/aec
+```
+
+This prints new logins that continue the dataset, one JSON record per line, in the format of `LOGIN_FORMAT.md`. **The stream never contains labels.** Nothing is sent over the network.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--seed` | 42 | The same seed gives the same stream. Use the seed of the dataset. |
+| `--weeks` | 24 | The length of the dataset that the stream continues. |
+| `--live-weeks` | 4 | The length of the stream. |
+| `--seconds` | 1.5 | The wait between two logins. Use 0 for tests. |
+| `--count` | all | How many logins to send. |
+| `--attacks` | off | Include attacks, and save the labels. |
+
+Other code uses the same stream with one function:
+
+```python
+from generator.stream import stream_logins
+
+logins = stream_logins(seed=42, seconds_between=0)
+login = next(logins)  # one LoginEvent. A for loop works too.
+```
+
+- **It continues the dataset.** The history is created again in memory from the seed, and every user continues from their last state: IP addresses, replaced devices and last login. The dataset files are not read or changed.
+- **It starts after the dataset's last login.** The dataset's last shifts can end after midnight, so the few logins of the first day that would come before that, or that the user couldn't reach in time, are left out.
+- **The times are simulated.** They continue from the end of the dataset, in June 2026, and are not today's date.
+- **Harmless surprises are included**, at the same rates as in the dataset.
+- **Attacks:** 5 logins of each type, 25 in total and about 3% of the stream. To change this, edit `LIVE_ATTACKS_PER_TYPE` in `stream.py`. The normal logins are the same with and without attacks.
+- **Labels:** only with `--attacks`, the labels of all the logins chosen for the stream, also the normal ones, are saved in `src/aec/data/live_seed_42_weeks_24_labels.jsonl`. Each run with attacks replaces the file. It is not committed to GitHub.
