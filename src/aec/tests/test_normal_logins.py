@@ -21,7 +21,15 @@ DAYS = [START_DATE + timedelta(days=i) for i in range(WEEKS * 7)]
 SEEDS = range(1, 6)  # rates are checked over several seeds, so luck doesn't decide
 
 USERS = {seed: {user.user_id: user for user in create_users(seed)} for seed in SEEDS}
-PAIRS = {seed: create_logins(seed, WEEKS) for seed in SEEDS}
+
+def only_normal_logins(seed):
+    """The history without surprises and attacks, which have their own tests."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(generate, "EXTRA_STEPS", [])
+        return create_logins(seed, WEEKS)
+
+
+PAIRS = {seed: only_normal_logins(seed) for seed in SEEDS}
 USER_IDS = list(USERS[1])
 ALL_PAIRS = [pair for seed in SEEDS for pair in PAIRS[seed]]
 
@@ -59,7 +67,7 @@ def new_ip_logins(user, pairs):
 
 
 def test_same_seed_gives_same_logins():
-    assert create_logins(seed=1, weeks=WEEKS) == PAIRS[1]
+    assert only_normal_logins(seed=1) == PAIRS[1]
 
 
 def test_different_seed_gives_different_logins():
