@@ -11,12 +11,12 @@ from zoneinfo import ZoneInfo
 from generator.cities import CITIES
 from generator.networks import PROVIDERS
 from generator.normal_logins import create_pair, draw_hour, happens, local_time
+from generator.periods import period_end_times
 from generator.surprises import History
 from generator.travel import FLIGHT_SPEED_KMH, can_travel, distance_km
 from generator.users import unused_ip
 
-# How many attack logins of each type are in each period. Change the amounts here.
-PERIOD_ENDS = (0.6, 0.8, 1)  # the first 60% of the history, the next 20% and the last 20%
+# How many attack logins of each type are in each period of periods.py. Change the amounts here.
 ATTACK_COUNTS = {
     "impossible_travel": (8, 15, 40),  # first, because it needs two of the user's own logins in a row
     "password_guessing": (8, 15, 40),
@@ -116,14 +116,13 @@ def add_attacks(users, pairs, rng):
     attacker = Attacker(users, pairs, rng)
     # No attack has the same time as another login. Otherwise their order would show which one was added.
     used_times = {login.timestamp for login, _ in pairs}
-    first, last = pairs[0][0].timestamp, pairs[-1][0].timestamp
+    end_times = period_end_times([login for login, _ in pairs])
 
     attacks = []
     for attack_type, counts in ATTACK_COUNTS.items():
         turns = deque(rng.sample(targets, len(targets)))  # the users take turns, in random order
-        start = first
-        for period_end, count in zip(PERIOD_ENDS, counts):
-            end = first + (last - first) * period_end
+        start = pairs[0][0].timestamp
+        for end, count in zip(end_times, counts):
             for size in series_sizes(count, rng) if attack_type == "slow_attack" else [1] * count:
                 easy = happens(EASY_PERCENT, rng)
                 known_ip = happens(KNOWN_IP_PERCENT, rng)
