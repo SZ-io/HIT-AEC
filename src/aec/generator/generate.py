@@ -10,7 +10,7 @@ from generator.users import create_users
 
 START_DATE = date(2026, 1, 4)  # a Sunday
 
-# Functions that add to or change the normal logins, run in this order. See "Adding attacks" in README.md.
+# Functions that add to or change the normal logins, run in this order. README.md explains both.
 EXTRA_STEPS = [add_surprises, add_attacks]
 
 
