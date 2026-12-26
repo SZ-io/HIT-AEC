@@ -205,7 +205,7 @@ def given_up(attack, own, last_ips, replaced):
     results = []
     for value, get, has_at_end in [
         (str(attack.ip_address), lambda e: str(e.ip_address), str(attack.ip_address) in last_ips),
-        ((attack.device, attack.browser), lambda e: (e.device, e.browser), attack.device not in replaced),
+        (attack.device, lambda e: e.device, attack.device not in replaced),  # with any browser
     ]:
         times = [e.timestamp for e in own if get(e) == value]
         used_before = bool(times) and min(times) < attack.timestamp
@@ -258,10 +258,15 @@ def test_given_up_details():
     again = first.model_copy(update={"timestamp": first.timestamp + timedelta(days=4)})
     has_all = attacks.FinalState(ips={str(first.ip_address)}, replaced_devices=set())
     has_nothing = attacks.FinalState(ips=set(), replaced_devices={first.device})
-    assert attacks.given_up_details(login, [first], has_nothing) == ["ip", "device_and_browser"]
+    assert attacks.given_up_details(login, [first], has_nothing) == ["ip", "device"]
     assert attacks.given_up_details(login, [first], has_all) == []  # still has them at the end
     assert attacks.given_up_details(login, [first, again], has_nothing) == []  # uses them again later
     assert attacks.given_up_details(login, [again], has_nothing) == []  # never had them before
+    # A replaced device is given up with any browser, and a device in use isn't, also with any browser.
+    other_browser = login.model_copy(update={"browser": "another browser"})
+    assert attacks.given_up_details(other_browser, [first], has_nothing) == ["ip", "device"]
+    assert attacks.given_up_details(other_browser, [first], has_all) == []
+    assert attacks.given_up_details(other_browser, [first, again], has_nothing) == []
 
 
 def test_attacks_continue_until_the_last_day():

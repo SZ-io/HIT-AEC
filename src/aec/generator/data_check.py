@@ -130,7 +130,7 @@ def count_given_up(pairs, states):
         name: (
             len(group),
             sum("ip" in details for details in group),
-            sum("device_and_browser" in details for details in group),
+            sum("device" in details for details in group),
             sum(bool(details) for details in group),
         )
         for name, group in found.items()

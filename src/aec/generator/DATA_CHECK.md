@@ -34,12 +34,12 @@ The number of logins is in brackets. `normal` includes the regular trips of user
 
 | Rule | All attacks (75) | impossible_travel (15) | password_guessing (15) | mimic (15) | known_network (15) | slow_attack (15) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1. New IP | 52.0 | 100.0 | 73.3 | 80.0 | 0.0 | 6.7 |
-| 2. New device | 28.0 | 33.3 | 26.7 | 0.0 | 73.3 | 6.7 |
-| 3. New provider | 18.7 | 60.0 | 26.7 | 6.7 | 0.0 | 0.0 |
+| 1. New IP | 52.0 | 100.0 | 73.3 | 73.3 | 0.0 | 13.3 |
+| 2. New device | 22.7 | 26.7 | 20.0 | 0.0 | 66.7 | 0.0 |
+| 3. New provider | 10.7 | 26.7 | 13.3 | 13.3 | 0.0 | 0.0 |
 | 4. Failed attempts | 20.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 |
 | 5. Impossible travel | 20.0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| 6. At least two | 36.0 | 100.0 | 73.3 | 6.7 | 0.0 | 0.0 |
+| 6. At least two | 40.0 | 100.0 | 86.7 | 13.3 | 0.0 | 0.0 |
 
 ### Validation: false alarms (%)
 
@@ -47,39 +47,39 @@ The number of logins is in brackets. `normal` includes the regular trips of user
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. New IP | 10.7 | 10.9 | 16.7 | 10.0 | 0.0 | 0.0 |
 | 2. New device | 0.3 | 0.0 | 0.0 | 30.0 | 0.0 | 0.0 |
-| 3. New provider | 0.3 | 0.1 | 11.1 | 0.0 | 0.0 | 0.0 |
+| 3. New provider | 0.4 | 0.1 | 16.7 | 0.0 | 0.0 | 0.0 |
 | 4. Failed attempts | 1.1 | 0.0 | 0.0 | 0.0 | 0.0 | 73.3 |
 | 5. Impossible travel | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| 6. At least two | 0.3 | 0.1 | 11.1 | 0.0 | 0.0 | 0.0 |
+| 6. At least two | 0.4 | 0.1 | 16.7 | 0.0 | 0.0 | 0.0 |
 
 ### Test: attacks caught (%)
 
 | Rule | All attacks (200) | impossible_travel (40) | password_guessing (40) | mimic (40) | known_network (40) | slow_attack (40) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1. New IP | 50.5 | 100.0 | 60.0 | 77.5 | 0.0 | 15.0 |
-| 2. New device | 17.0 | 7.5 | 15.0 | 0.0 | 60.0 | 2.5 |
-| 3. New provider | 8.5 | 30.0 | 5.0 | 7.5 | 0.0 | 0.0 |
+| 1. New IP | 49.5 | 100.0 | 75.0 | 57.5 | 0.0 | 15.0 |
+| 2. New device | 18.0 | 7.5 | 15.0 | 0.0 | 60.0 | 7.5 |
+| 3. New provider | 13.5 | 47.5 | 17.5 | 2.5 | 0.0 | 0.0 |
 | 4. Failed attempts | 20.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 |
 | 5. Impossible travel | 20.0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| 6. At least two | 35.0 | 100.0 | 65.0 | 7.5 | 0.0 | 2.5 |
+| 6. At least two | 37.5 | 100.0 | 80.0 | 2.5 | 0.0 | 5.0 |
 
 ### Test: false alarms (%)
 
 | Rule | All harmless (1008) | normal (943) | business_trip (25) | new_device (10) | late_work (15) | forgotten_password (15) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. New IP | 9.7 | 9.9 | 12.0 | 20.0 | 0.0 | 0.0 |
-| 2. New device | 0.2 | 0.0 | 0.0 | 20.0 | 0.0 | 0.0 |
-| 3. New provider | 0.4 | 0.1 | 12.0 | 0.0 | 0.0 | 0.0 |
+| 2. New device | 0.1 | 0.0 | 0.0 | 10.0 | 0.0 | 0.0 |
+| 3. New provider | 0.2 | 0.1 | 4.0 | 0.0 | 0.0 | 0.0 |
 | 4. Failed attempts | 1.4 | 0.0 | 0.0 | 0.0 | 0.0 | 93.3 |
 | 5. Impossible travel | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| 6. At least two | 0.5 | 0.1 | 12.0 | 10.0 | 0.0 | 0.0 |
+| 6. At least two | 0.3 | 0.1 | 4.0 | 10.0 | 0.0 | 0.0 |
 
 ## What the rules show
 
-- **No rule comes close to the limit.** In test, the best one is a new IP. It catches 50.5% of the attacks (52.0% in validation), with false alarms on 9.7% of the harmless logins. Rule 6 has almost no false alarms (0.5%), but catches only 35.0%.
+- **No rule comes close to the limit.** In test, the best one is a new IP. It catches 49.5% of the attacks (52.0% in validation), with false alarms on 9.7% of the harmless logins. Rule 6 has almost no false alarms (0.3%), but catches only 37.5%.
 - **"Unknown network = attack" clearly fails on some types.** In test, it catches 0% of `known_network` and 15% of `slow_attack`.
 - **Two types are easy, each for one rule.** Rule 4 catches every `password_guessing`, and rule 5 catches every `impossible_travel`, with 1.4% and 0% false alarms in test. This follows from how we defined them: they always have 4 or more failed attempts, or an impossible trip. Together they are 40% of the attacks. So a model that catches only these two types is no better than two simple rules.
-- **The other three types are the real test:** `mimic`, `known_network` and `slow_attack`. For each of them, the best rule catches 77.5%, 60% and 15% in test. **Always report the results for each type, not only the total.** A new IP catches more of the `mimic` attacks than before the fix (62.5% then), but it also raises false alarms on about 10% of the harmless logins.
+- **The other three types are the real test:** `mimic`, `known_network` and `slow_attack`. For each of them, the best rule catches 57.5%, 60% and 15% in test. **Always report the results for each type, not only the total.**
 - **Rule 5 never raises a false alarm because of how we built the data.** The generator makes all the user's own trips possible. Real data would have some false alarms here, for example from a VPN.
 - **Some groups are small.** Each kind of surprise has only 10-25 logins in each part, so one login changes its percentage by 4-10 points.
 
@@ -94,41 +94,44 @@ An accidental clue is a detail that gives an attack away, but that a real attack
 
 ### Decision tree: all raw fields
 
-ROC AUC on test: 0.700
+ROC AUC on test: 0.705
 
 | Field | Share of the tree (%) | AUC lost on test without it |
 | --- | --- | --- |
-| failed_attempts | 48.7 | 0.217 |
-| browser=Firefox | 15.3 | -0.000 |
-| isp=Cellcom | 13.4 | -0.004 |
-| id_04 | 6.3 | 0.006 |
-| id_15 | 6.2 | -0.001 |
-| position | 3.2 | 0.000 |
-| id_08 | 2.2 | -0.004 |
-| ip_1 | 1.6 | -0.018 |
-| hour | 1.6 | 0.003 |
-| country=IL | 1.5 | 0.000 |
+| failed_attempts | 62.1 | 0.194 |
+| ip_4 | 14.1 | 0.011 |
+| id_27 | 8.9 | 0.001 |
+| id_11 | 4.4 | 0.002 |
+| id_28 | 2.4 | 0.003 |
+| id_03 | 2.3 | 0.005 |
+| id_30 | 1.7 | 0.000 |
+| id_24 | 1.2 | -0.010 |
+| id_09 | 1.2 | 0.017 |
+| city=Ashdod | 0.8 | 0.004 |
+| id_10 | 0.8 | 0.001 |
 
 ### Decision tree: only the meaningless fields
 
-ROC AUC on test: 0.484
+ROC AUC on test: 0.494
 
 | Field | Share of the tree (%) | AUC lost on test without it |
 | --- | --- | --- |
-| id_11 | 34.8 | -0.003 |
-| id_22 | 17.9 | 0.003 |
-| id_23 | 10.7 | -0.004 |
-| id_06 | 9.9 | -0.002 |
-| id_13 | 8.1 | -0.002 |
-| id_08 | 7.2 | 0.007 |
-| id_07 | 5.5 | -0.015 |
-| id_03 | 4.8 | 0.006 |
-| second | 1.0 | -0.006 |
+| id_00 | 22.0 | 0.001 |
+| id_08 | 14.9 | 0.004 |
+| id_09 | 13.4 | 0.002 |
+| id_28 | 13.1 | 0.000 |
+| id_15 | 12.0 | 0.010 |
+| id_26 | 9.7 | 0.005 |
+| id_07 | 5.1 | -0.008 |
+| id_03 | 3.3 | -0.014 |
+| id_04 | 3.0 | -0.004 |
+| id_18 | 2.2 | -0.002 |
+| id_06 | 1.3 | -0.004 |
 
 ## What the trees show
 
-- **The meaningless fields don't help.** The ROC AUC is 0.484, about the same as guessing.
-- **With all raw fields, only the failed attempts help on test.** A real attacker leaves them too, so this is a fair clue. The tree also used the browser, the provider and a few others, but they lose about 0 on test. They matched validation by chance.
+- **The meaningless fields don't help.** The ROC AUC is 0.494, about the same as guessing.
+- **With all raw fields, only the failed attempts help on test.** A real attacker leaves them too, so this is a fair clue. The tree also used the last part of the IP address, a city and some characters of the ID, but without them it loses less than 0.02 on test. They matched validation by chance.
 - **This doesn't prove that there is no clue at all.** A small tree can miss a complicated pattern, or one that depends on the user's earlier logins. That is exactly how we missed the clue below.
 
 ## The clue we missed at first
@@ -137,20 +140,20 @@ ROC AUC on test: 0.484
 
 **How we found it:** in a review of the whole generator, not with the checks on this page. The decision trees look at one login at a time, so they can't see what the user gave up.
 
-**How we fixed it:** an attack may copy the user's IP address, or their device and browser, only if it is still in use. That means the user had it before the attack, and either uses it again later or still has it at the end of the history. The live stream follows the same rule. The attack types, the amounts and all the other rules are the same.
+**How we fixed it:** an attack may use an IP address or a device that the user had before only if it is still in use. That means the user had it before the attack, and either uses it again later or still has it at the end of the history. The device is checked without the browser. Our first fix checked them as a pair, so if a user replaced an iPhone with Safari, an attack could still use an iPhone with Chrome. The live stream follows the same rule. The attack types, the amounts and all the other rules are the same.
 
 **Attacks that used something given up:**
 
-| Attack type | Before: seed 42 (of 63) | Before: average of 8 seeds (%) | After: all 8 seeds (%) |
-| --- | --- | --- | --- |
-| impossible_travel | 4 | 12.5 | 0 |
-| password_guessing | 14 | 21.2 | 0 |
-| mimic | 16 | 28.2 | 0 |
-| known_network | 18 | 31.7 | 0 |
-| slow_attack | 8 | 17.7 | 0 |
-| All attacks | 60 (19.0%) | 22.3 | 0 |
+| Attack type | First version: seed 42 (of 63) | First version: 8 seeds (%) | Checked as a pair: 8 seeds (%) | Now: 8 seeds (%) |
+| --- | --- | --- | --- | --- |
+| impossible_travel | 6 | 14.9 | 2.6 | 0 |
+| password_guessing | 17 | 23.6 | 1.8 | 0 |
+| mimic | 16 | 28.2 | 0 | 0 |
+| known_network | 23 | 41.5 | 7.5 | 0 |
+| slow_attack | 11 | 21.2 | 6.2 | 0 |
+| All attacks | 73 (23.2%) | 25.9 | 3.6 | 0 |
 
-The 8 seeds are 42 and 1-7. In the live stream it was 29.5% before and 0% after. `data_check` now counts this too, and **more than 1% of all attacks is an accidental clue**:
+The 8 seeds are 42 and 1-7. In the live stream it was 35% in the first version, 6% when checked as a pair, and 0% now. `data_check` now counts this too, and **more than 1% of all attacks is an accidental clue**:
 
 | Attack type | Attacks | Given-up IP | Given-up device | Any of them | Any of them (%) |
 | --- | --- | --- | --- | --- | --- |
@@ -160,5 +163,3 @@ The 8 seeds are 42 and 1-7. In the live stream it was 29.5% before and 0% after.
 | known_network | 63 | 0 | 0 | 0 | 0.0 |
 | slow_attack | 63 | 0 | 0 | 0 | 0.0 |
 | All attacks | 315 | 0 | 0 | 0 | 0.0 |
-
-**Why 22% here and 26% in the review?** Most likely because of the final state. If we count only later logins, the first version gives 25% for seed 42 and 27% on average, close to the review's number. But that also counts an address the user still has, and just didn't use again before the history ended. We don't count those, so our number is lower. We don't have the review's exact calculation, so we can't be certain.

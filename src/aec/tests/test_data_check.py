@@ -116,6 +116,9 @@ def test_given_up_values_are_counted():
     current = {"user_01": FinalState(ips={"79.176.0.1"}, replaced_devices=set())}
     assert count_given_up([used, attack], replaced)["mimic"] == (1, 1, 1, 1)
     assert count_given_up([used, attack], current)["All attacks"] == (1, 0, 0, 0)
+    # A replaced device counts also with another browser.
+    other_browser = pair("mimic", "mimic", hours=24, browser="Firefox", ip_address="79.176.0.2")
+    assert count_given_up([used, other_browser], replaced)["mimic"] == (1, 0, 1, 1)
 
 
 def test_an_old_dataset_gives_a_clear_message(monkeypatch):

@@ -334,21 +334,22 @@ def fits(login, others, target, attack_type):
 
 
 def given_up_details(login, own, final_state):
-    """The details that the user had before this login, but had already given up: "ip", "device_and_browser".
+    """The details that the user had before this login, but had already given up: "ip", "device".
 
+    The device is compared without the browser: a replaced iPhone is given up with any browser.
     The user still has a detail if they use it again later, or have it at the end of the history. The end
     matters because an IP address that is still in use may just not have another login before the history ends.
     """
-    ip, pair = login.ip_address, (login.device, login.browser)
+    ip, device = login.ip_address, login.device
     earlier = [e for e in own if e.timestamp < login.timestamp]
     later = [e for e in own if e.timestamp > login.timestamp]
     given_up = []
     if any(e.ip_address == ip for e in earlier) and not any(e.ip_address == ip for e in later):
         if str(ip) not in final_state.ips:
             given_up.append("ip")
-    if any((e.device, e.browser) == pair for e in earlier) and not any((e.device, e.browser) == pair for e in later):
-        if login.device in final_state.replaced_devices:
-            given_up.append("device_and_browser")
+    if any(e.device == device for e in earlier) and not any(e.device == device for e in later):
+        if device in final_state.replaced_devices:
+            given_up.append("device")
     return given_up
 
 

@@ -16,7 +16,7 @@ ATTACK_TYPES = {"password_guessing", "mimic", "known_network", "impossible_trave
 
 # The logins and labels of the default dataset, after the fix for given-up IPs and devices. If you change the
 # users, surprises or attacks on purpose, this test fails, and the new hash belongs here.
-DATASET_HASH = "9160a61eea1344aa5308cd1641ee32e2cbd0b22b38d844229d8f9a04fef4fc58"
+DATASET_HASH = "279133832cd925d172b10c37c55f0fe160723ae27dd114b0eb596576ed05f69b"
 
 with_and_without_attacks = pytest.mark.parametrize("live", [False, True], indirect=True, ids=["normal", "attacks"])
 
