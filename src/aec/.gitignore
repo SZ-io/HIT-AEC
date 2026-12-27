@@ -20,10 +20,11 @@ data/
 *.csv
 *.parquet
 
-# Saved models
+# Saved models. Only the final ones, in models/saved, are committed.
 *.joblib
 *.pkl
 *.pt
 *.keras
 *.h5
 *.onnx
+!models/saved/*/model.*
