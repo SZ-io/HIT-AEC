@@ -4,9 +4,9 @@ A student project that scores every login and finds account takeovers. `README.m
 
 ## Status
 
-- **Finished:** M1 (foundation) and M2 (login generator, dataset, live stream and data check).
-- **In progress:** M3, the first working version. The shared feature code (#12), the evaluation script (#13) and the training notebook with the first two models (#14) are built. After improving them (#58), both models are about as good as the simple rules, but not clearly better. Next are the service and the dashboard.
-- **Not built yet:** `service` and `dashboard` have only a README.
+- **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check) and M3 (first working version: features, evaluation, the first two models, the service and the basic dashboard). A simulated login now goes from the generator to the dashboard, with a score and a decision.
+- **Next:** M4, more models (#18-#21).
+- **Good to know:** after improving them (#58), both models are about as good as the simple rules, but not clearly better. The decision in `service/decision.py` is temporary until M5, and it never blocks. The filter, details panel and attack buttons of the dashboard come in M6 (#26-#28).
 
 The open issues and milestones on GitHub are the full plan.
 
@@ -19,6 +19,8 @@ The open issues and milestones on GitHub are the full plan.
 - `src/aec/features/README.md` – the features, and what a new user gets
 - `src/aec/evaluation/README.md` – how models are measured, and the numbers they must beat
 - `src/aec/models/README.md` – the models, how they are saved, and their results
+- `src/aec/service/README.md` – the service, its addresses, the decision and the saved history
+- `src/aec/dashboard/README.md` – how to run the demo, and how the page works
 - `src/aec/baseline/BASELINE.md` – the Lab 2 "before" result
 
 ## Commands
@@ -26,13 +28,15 @@ The open issues and milestones on GitHub are the full plan.
 From `src/aec`, with the environment active:
 
 ```bash
-python -m pytest                     # all tests
+python -m pytest -n auto             # all tests, in parallel
 python -m ruff check .               # code style
 python -m generator.dataset          # create the dataset. It is not in GitHub.
 python -m generator.data_check       # is the data too easy? It also reads test, so don't use it for tuning.
 python -m generator.stream           # print live logins
 python -m features.feature_report    # the features on validation
 python -m evaluation.simple_scores   # the simple scores our models must beat, on validation
+python -m service.app --fresh        # the service and the dashboard, with a new service database
+python -m service.send_logins --attacks  # send live logins to the service, from a second terminal
 python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb  # train. It replaces the saved models.
 ```
 
