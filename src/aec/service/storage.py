@@ -98,6 +98,14 @@ class Storage:
         """Return (all logins, scored logins)."""
         return self.connection.execute("SELECT COUNT(*), COUNT(decision) FROM logins").fetchone()
 
+    def count_decisions(self):
+        """Return {decision: how many logins got it}. Decisions that no login got are missing."""
+        return dict(
+            self.connection.execute(
+                "SELECT decision, COUNT(*) FROM logins WHERE decision IS NOT NULL GROUP BY decision"
+            )
+        )
+
 
 def to_scored(row):
     login, scores, risk_score, decision = row

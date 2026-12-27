@@ -1,4 +1,4 @@
-"""The web service. It receives logins, and returns their risk score and decision.
+"""The web service. It receives logins, returns their risk score and decision, and shows the dashboard.
 
 From src/aec: python -m service.app
 """
@@ -13,7 +13,8 @@ from uuid import UUID
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from pydantic import ValidationError
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ValidationError
 
 from generator.dataset import DATA_FOLDER
 from login_event import LoginEvent
@@ -23,11 +24,28 @@ from service.storage import ScoredLogin, Storage, StorageError, remove_database
 DATABASE = DATA_FOLDER / "service.db"  # not committed to GitHub
 HOST = "127.0.0.1"  # only programs on this computer can reach the service
 PORT = 8000
+DASHBOARD = Path(__file__).parent.parent / "dashboard" / "page"
 
 # FastAPI doesn't see the login format by itself, because read_login reads the text. This shows it in /docs.
 LOGIN_BODY = {
     "requestBody": {"required": True, "content": {"application/json": {"schema": LoginEvent.model_json_schema()}}}
 }
+
+
+class Feed(BaseModel):
+    """What the dashboard shows."""
+
+    counts: dict[str, int]  # {decision: all the logins that got it}
+    logins: list[ScoredLogin]  # only the latest, newest first
+
+
+class DashboardFiles(StaticFiles):
+    """Sends the files of the dashboard. The browser must check for changes, so it never shows an old version."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 async def read_login(request: Request):
@@ -72,6 +90,12 @@ def create_app(detector):
             raise HTTPException(404, f"There is no scored login with the ID {login_id}")
         return scored
 
+    @app.get("/feed")
+    def feed(limit: Annotated[int, Query(ge=1, le=1000)] = 100) -> Feed:
+        """What the dashboard shows: a count for each decision, and the latest scored logins."""
+        counts, logins = detector.feed(limit)
+        return Feed(counts=counts, logins=logins)
+
     @app.get("/health")
     def health():
         logins, scored = detector.count()
@@ -82,6 +106,7 @@ def create_app(detector):
             "scored_logins": scored,
         }
 
+    app.mount("/", DashboardFiles(directory=DASHBOARD, html=True))  # last, so the addresses above come first
     return app
 
 
@@ -120,7 +145,7 @@ def main():
         detector = start_detector(options.database, options.fresh)
     except (StorageError, sqlite3.Error, OSError, ValueError) as error:
         sys.exit(f"The service can't start. {error}")
-    print(f"Ready: http://{HOST}:{options.port}/docs  (Ctrl+C stops it)", flush=True)
+    print(f"Dashboard: http://{HOST}:{options.port}  (Ctrl+C stops the service)", flush=True)
     try:
         uvicorn.run(create_app(detector), host=HOST, port=options.port, log_level="warning")
     except KeyboardInterrupt:
