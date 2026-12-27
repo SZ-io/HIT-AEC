@@ -1,0 +1,71 @@
+{
+  "name": "new_ip",
+  "part": "validation",
+  "false_alarm_limit_percent": 1,
+  "threshold": 1.0,
+  "roc_auc": 0.7066,
+  "attacks_caught": {
+    "flagged": 0,
+    "total": 75,
+    "percent": 0.0
+  },
+  "false_alarms": {
+    "flagged": 0,
+    "total": 1021,
+    "percent": 0.0
+  },
+  "attacks_caught_by_type": {
+    "impossible_travel": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "password_guessing": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "mimic": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "known_network": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "slow_attack": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    }
+  },
+  "false_alarms_by_type": {
+    "normal": {
+      "flagged": 0,
+      "total": 962,
+      "percent": 0.0
+    },
+    "business_trip": {
+      "flagged": 0,
+      "total": 18,
+      "percent": 0.0
+    },
+    "new_device": {
+      "flagged": 0,
+      "total": 10,
+      "percent": 0.0
+    },
+    "late_work": {
+      "flagged": 0,
+      "total": 16,
+      "percent": 0.0
+    },
+    "forgotten_password": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    }
+  }
+}

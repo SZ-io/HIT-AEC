@@ -7,6 +7,7 @@ All project code is in `src/aec`. The `labs` folder is already graded: read it, 
 - `baseline` – Lab 2 code and its results, kept as our "before" result
 - `generator` – creates simulated logins
 - `features` – feature code shared by training and the live service
+- `evaluation` – measures every model in the same way
 - `models` – detection models
 - `service` – scores live logins and decides how to respond
 - `dashboard` – SOC dashboard
