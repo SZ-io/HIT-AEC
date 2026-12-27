@@ -26,6 +26,7 @@ class FeatureModel:
     """A model that learns harmless logins from their features. A higher score is more suspicious."""
 
     name = None  # also the name of the saved folder and of the evaluation result
+    ignored = ()  # features that this model doesn't use
     libraries = ()  # the libraries that this model needs to give the same scores after loading
 
     def __init__(self, seed=42, **settings):
@@ -35,7 +36,7 @@ class FeatureModel:
 
     def train(self, rows):
         """Learn from the features of harmless logins, in time order."""
-        values = with_rarity(check_features(rows))
+        values = self.prepared(rows)
         if len(values) < 2:
             raise ValueError("training needs at least 2 logins")
         self.fit(values)
@@ -44,7 +45,7 @@ class FeatureModel:
     def score(self, rows):
         """Return one score for each login."""
         self.check_trained()
-        values = with_rarity(check_features(rows))
+        values = self.prepared(rows)
         if len(values) == 0:
             return []
         return [round(float(score), SCORE_DIGITS) for score in self.raw_scores(self.scaled(values))]
@@ -61,6 +62,7 @@ class FeatureModel:
             "settings": self.settings,
             "threshold": self.threshold,
             "features": list(FEATURE_NAMES),
+            "ignored": list(self.ignored),
             "scaling": {"mean": self.mean.tolist(), "scale": self.scale.tolist()},
             "versions": library_versions(self.libraries),
         }
@@ -90,6 +92,11 @@ class FeatureModel:
         model.scale = np.array(info["scaling"]["scale"])
         model.load_model(folder)
         return model
+
+    def prepared(self, rows):
+        """Check the features, turn the shares into rarity, and remove what this model doesn't use."""
+        values = with_rarity(check_features(rows))
+        return np.delete(values, [FEATURE_NAMES.index(name) for name in self.ignored], axis=1)
 
     def check_trained(self):
         if self.mean is None:

@@ -149,6 +149,13 @@ def test_shares_become_rarity_and_other_features_stay():
     assert values[0][FEATURE_NAMES.index("city_share")] == 0.1  # the original table didn't change
 
 
+def test_isolation_forest_ignores_earlier_failed_attempts(trained):
+    changed = [row._replace(failed_24h=30.0, failed_7d=50.0) for row in ROWS]
+    forest, network = trained[IsolationForestModel], trained[AutoencoderModel]
+    assert forest.score(changed) == forest.score(ROWS)
+    assert network.score(changed) != network.score(ROWS)  # the Autoencoder still uses them
+
+
 def test_autoencoder_scaling_ignores_the_early_stopping_logins():
     changed = ROWS[:68] + [STRANGE] * 12  # the last 15% of 80
     model = AutoencoderModel(**TINY[AutoencoderModel]).train(changed)
