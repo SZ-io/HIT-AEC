@@ -70,4 +70,4 @@ python -m baseline.run
 6. GitHub runs the tests, the code style check and a check that `labs` didn't change on every pull request. They must all pass before merging.
 7. The other student reviews it. After that, only Matan merges. Never push to main.
 
-Pin exact versions in `requirements.txt`, and never commit `.env` files, datasets or saved models.
+Pin exact versions in `requirements.txt`, and never commit `.env` files or datasets. The only models in GitHub are the final ones in `models/saved`, and new ones are committed only on purpose (see `src/aec/models/README.md`).
