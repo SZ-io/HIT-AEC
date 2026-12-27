@@ -46,7 +46,7 @@ Each folder in `saved` has the model file (5 files for the Autoencoder, one for 
 - **Trial models are never saved.** Only the two final models, with seed 42, are here.
 - **The library versions must match.** Each model checks only what it needs: scikit-learn and numpy for Isolation Forest, keras and torch for the Autoencoder. After updating one of them, train again.
 - **Load only model files from our own repo.** Loading a `joblib` file can run code that is hidden in it.
-- `example_scores.json` has the expected scores of a few made-up logins. A test on GitHub checks them, so we know that the models work the same on Mac and Linux.
+- `example_scores.json` has the expected scores of a few made-up logins. A test on GitHub checks them, so we know that the models work the same on Mac, Linux and Windows.
 
 ## Results on validation
 

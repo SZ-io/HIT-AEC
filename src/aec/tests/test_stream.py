@@ -119,11 +119,16 @@ def test_users_can_travel_from_the_dataset_to_the_stream(dataset):
         assert all(can_travel(a.city, a.timestamp, b.city, b.timestamp) for a, b in zip(route, route[1:]))
 
 
+def hash_of(folder):
+    """One number for all the logins and labels of a saved dataset. Any difference in the files changes it."""
+    names = [f"{part}_{kind}.jsonl" for part in PARTS for kind in ("logins", "labels")]
+    content = b"".join((folder / name).read_bytes() for name in names)
+    return hashlib.sha256(content).hexdigest()
+
+
 def test_dataset_is_unchanged(tmp_path):
     save_dataset(SEED, WEEKS, tmp_path)
-    names = [f"{part}_{kind}.jsonl" for part in PARTS for kind in ("logins", "labels")]
-    content = b"".join((tmp_path / name).read_bytes() for name in names)
-    assert hashlib.sha256(content).hexdigest() == DATASET_HASH
+    assert hash_of(tmp_path) == DATASET_HASH
 
 
 def test_streaming_does_not_touch_the_saved_files(tmp_path, monkeypatch):
