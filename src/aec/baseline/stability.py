@@ -89,7 +89,7 @@ def measure_stability(if_runs=IF_RUNS, ae_runs=AE_RUNS):
 
 def main():
     results = measure_stability()
-    STABILITY_FILE.write_text(json.dumps(results, indent=2) + "\n")
+    STABILITY_FILE.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(results["summary"], indent=2))
 
 

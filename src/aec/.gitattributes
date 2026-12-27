@@ -1,0 +1,6 @@
+# The same line endings on Windows, Mac and Linux.
+* text=auto eol=lf
+
+# The saved models are not text, so Git must never change them.
+*.keras binary
+*.joblib binary

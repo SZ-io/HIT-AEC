@@ -4,6 +4,7 @@ From src/aec: python -m service.app
 """
 
 import argparse
+import mimetypes
 import socket
 import sqlite3
 import sys
@@ -16,7 +17,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from generator.dataset import DATA_FOLDER
+from generator.dataset import DATA_FOLDER, accept_any_folder_name
 from login_event import LoginEvent
 from service.detector import Detector, LoginConflict, LoginNotScorable, dataset_logins, load_models
 from service.storage import ScoredLogin, Storage, StorageError, remove_database
@@ -25,6 +26,11 @@ DATABASE = DATA_FOLDER / "service.db"  # not committed to GitHub
 HOST = "127.0.0.1"  # only programs on this computer can reach the service
 PORT = 8000
 DASHBOARD = Path(__file__).parent.parent / "dashboard" / "page"
+
+# Python takes the types of files from the Windows settings, and some programs change them there.
+# With a wrong type, the browser ignores the style of the page.
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("text/javascript", ".js")
 
 # FastAPI doesn't see the login format by itself, because read_login reads the text. This shows it in /docs.
 LOGIN_BODY = {
@@ -140,6 +146,7 @@ def main():
     parser.add_argument("--fresh", action="store_true", help="delete the service database and start with a new one")
     parser.add_argument("--port", type=int, default=PORT)
     options = parser.parse_args()
+    accept_any_folder_name()
     try:
         check_port(options.port)
         detector = start_detector(options.database, options.fresh)
