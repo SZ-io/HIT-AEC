@@ -2,12 +2,12 @@
   "name": "autoencoder",
   "part": "validation",
   "false_alarm_limit_percent": 1,
-  "threshold": 0.332312,
-  "roc_auc": 0.8417,
+  "threshold": 0.36296,
+  "roc_auc": 0.9048,
   "attacks_caught": {
-    "flagged": 19,
+    "flagged": 31,
     "total": 75,
-    "percent": 25.33
+    "percent": 41.33
   },
   "false_alarms": {
     "flagged": 10,
@@ -16,24 +16,24 @@
   },
   "attacks_caught_by_type": {
     "impossible_travel": {
-      "flagged": 8,
+      "flagged": 15,
       "total": 15,
-      "percent": 53.33
+      "percent": 100.0
     },
     "password_guessing": {
-      "flagged": 10,
+      "flagged": 9,
       "total": 15,
-      "percent": 66.67
+      "percent": 60.0
     },
     "mimic": {
-      "flagged": 0,
+      "flagged": 3,
       "total": 15,
-      "percent": 0.0
+      "percent": 20.0
     },
     "known_network": {
-      "flagged": 0,
+      "flagged": 3,
       "total": 15,
-      "percent": 0.0
+      "percent": 20.0
     },
     "slow_attack": {
       "flagged": 1,

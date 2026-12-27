@@ -28,3 +28,4 @@ data/
 *.h5
 *.onnx
 !models/saved/*/model.*
+!models/saved/*/network_*.keras
