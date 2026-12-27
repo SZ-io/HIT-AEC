@@ -1,3 +1,4 @@
+import io
 import json
 import math
 import socket
@@ -314,6 +315,18 @@ def test_service_listens_only_on_this_computer(start, monkeypatch, tmp_path):
     monkeypatch.setattr(service_app, "check_port", lambda port: None)
     run_main(monkeypatch)
     assert used["host"] == "127.0.0.1"
+
+
+def test_hebrew_folder_does_not_stop_the_start(tmp_path, monkeypatch):
+    output = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")  # as on Windows, when the output goes to a file
+    monkeypatch.setattr("sys.stdout", output)
+    monkeypatch.setattr(service_app, "load_models", lambda: FAKES)
+    monkeypatch.setattr(service_app, "Detector", lambda storage, models: Detector(storage, models, lambda: HISTORY))
+    monkeypatch.setattr(service_app.uvicorn, "run", lambda app, **settings: None)
+    monkeypatch.setattr(service_app, "check_port", lambda port: None)
+    run_main(monkeypatch, "--database", str(tmp_path / "שנה" / "service.db"))
+    output.flush()
+    assert b"Dashboard: http" in output.buffer.getvalue()
 
 
 def test_busy_port_stops_fresh_before_anything_is_deleted(tmp_path, monkeypatch):

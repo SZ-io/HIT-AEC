@@ -14,8 +14,55 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # These create many datasets, so they take most of the time. Paths are from src/aec.
+  SLOW_TESTS: >-
+    tests/test_generator_users.py
+    tests/test_normal_logins.py
+    tests/test_surprises.py
+    tests/test_attacks.py
+    tests/test_dataset.py
+    tests/test_stream.py
+    tests/test_data_check.py
+
 jobs:
+  # Decides what a pull request needs. After a merge to main, everything runs.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: src/aec
+    outputs:
+      slow: ${{ steps.decide.outputs.slow }}
+      windows: ${{ steps.decide.outputs.windows }}
+    steps:
+      # GitHub checks out main with the pull request merged in.
+      # Depth 2 also gets main itself (HEAD^1), so we can compare the two.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Decide what to run
+        id: decide
+        run: |
+          # On main the answer is always yes. A git error also counts as a change, so nothing is skipped by mistake.
+          changed() {
+            [ "$GITHUB_EVENT_NAME" = push ] || ! git diff --quiet --no-renames HEAD^1 HEAD -- "$@"
+          }
+          slow=false
+          windows=false
+          if changed requirements.txt ../../.github/workflows; then slow=true; windows=true; fi
+          if changed generator login_event.py $SLOW_TESTS; then slow=true; fi
+          echo "Slow generator tests: $slow. Windows: $windows."
+          echo "slow=$slow" >> "$GITHUB_OUTPUT"
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
+
+  # Always runs and always gives a result, also when the slow tests are skipped.
   tests:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -26,16 +73,16 @@ jobs:
         with:
           persist-credentials: false
 
-      # Keeps the downloaded libraries until requirements.txt changes.
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: src/aec/requirements.txt
 
-      # The extra index has the CPU version of PyTorch, because GitHub's computer has no GPU.
+      # uv installs the same versions as pip, but much faster.
+      # It takes the CPU version of PyTorch, because GitHub's computer has no GPU.
       - name: Install libraries
-        run: python -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+        run: |
+          python -m pip install uv==0.14.0
+          uv pip install --system --torch-backend cpu -r requirements.txt
 
       - name: Check code style
         run: python -m ruff check .
@@ -45,15 +92,57 @@ jobs:
       # worksteal gives waiting tests to a worker that has finished its own.
       - name: Run tests
         if: ${{ !cancelled() }}
+        env:
+          SLOW: ${{ needs.changes.outputs.slow }}
+        run: |
+          skip=()
+          if [ "$SLOW" = false ]; then
+            echo "This pull request doesn't touch the generator, so its slow tests are skipped. They run after the merge."
+            for file in $SLOW_TESTS; do skip+=("--ignore=$file"); done
+          fi
+          python -m pytest -n auto --dist worksteal "${skip[@]}"
+
+  # Installs with pip, as CONTRIBUTING.md says, so it also checks our Windows instructions.
+  windows:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src/aec
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/aec/requirements.txt
+
+      - name: Install libraries
+        run: python -m pip install -r requirements.txt
+
+      - name: Run all tests
         run: python -m pytest -n auto --dist worksteal
+
+      # Part of all the tests too. Here each result has its own line, so it is easy to find.
+      - name: Check the saved models and the baseline
+        if: ${{ !cancelled() }}
+        run: python -m pytest -v tests/test_models.py tests/test_baseline_isolation_forest.py -k "committed or lab_result"
+
+      - name: Create the dataset, start the service and check the dashboard
+        if: ${{ !cancelled() }}
+        run: python -m tests.check_full_run
 
   labs-unchanged:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # GitHub checks out main with the pull request merged in.
-      # Depth 2 also gets main itself (HEAD^1), so we can compare the two.
+      # Depth 2 also gets main itself, as in the job "changes".
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2

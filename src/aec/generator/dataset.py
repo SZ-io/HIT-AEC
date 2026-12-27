@@ -6,6 +6,7 @@ From src/aec: python -m generator.dataset --seed 42 --weeks 24
 import argparse
 import json
 import platform
+import sys
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
@@ -118,6 +119,15 @@ def write_text(path, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def accept_any_folder_name():
+    """Printing a path never stops the program.
+
+    When the output goes to a file, Windows can use an encoding without Hebrew letters.
+    It then gets the code of each letter instead.
+    """
+    sys.stdout.reconfigure(errors="backslashreplace")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Create the dataset and save it in the data folder.")
     parser.add_argument("--seed", type=int, default=42)
@@ -125,6 +135,7 @@ def main():
     options = parser.parse_args()
     if options.weeks < 1:
         parser.error("--weeks must be at least 1")
+    accept_any_folder_name()
     info = save_dataset(options.seed, options.weeks)
     print(json.dumps(info, indent=2))
     print(f"Saved in {dataset_folder(options.seed, options.weeks)}")

@@ -37,7 +37,7 @@ def main():
         "versions": {"python": platform.python_version(), **{lib: version(lib) for lib in LIBRARIES}},
     }
     text = json.dumps(results, indent=2)
-    RESULTS_FILE.write_text(text + "\n")
+    RESULTS_FILE.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)
 
 

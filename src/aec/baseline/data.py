@@ -4,6 +4,7 @@ Copied from Labs/lab2 Anomaly Detection/work/AnomalyDetectionComparison.ipynb.
 This is our "before" result, so the logic, seeds and settings stay as they were in the lab.
 """
 import ipaddress
+import platform
 from datetime import date, datetime, time
 
 import numpy as np
@@ -18,6 +19,10 @@ numeric_cols = ["hour", "is_weekend", "distance_km", "failed_attempts"]
 categorical_cols = ["country", "city", "device", "browser", "isp"]
 
 fake = Faker()
+if platform.system() == "Windows":
+    # On Windows, Faker picks random dates in a different way, so the same seed gives other dates and IPs.
+    # This is its method on Mac and Linux, so everyone gets the data of the lab.
+    fake.provider("faker.providers.date_time")._rand_seconds = lambda start, end: fake.random.uniform(start, end)
 
 # ---- Shared value lists: User and attacker draw from the SAME lists ----
 cities = {   # (latitude, longitude)

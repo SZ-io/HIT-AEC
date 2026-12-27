@@ -5,9 +5,9 @@ The SOC dashboard. It shows every live login with its risk score and decision. T
 You need two terminals. In both, go to `src/aec` and activate the environment:
 
 - Mac and Linux: `source .venv/bin/activate`
-- Windows: `.venv\Scripts\activate`
+- Windows (PowerShell): `.venv\Scripts\Activate.ps1`
 
-The first time, follow the setup in [CONTRIBUTING.md](../../../CONTRIBUTING.md). On Windows, create the environment with `py -3.12 -m venv .venv`. Then create the dataset:
+The first time, follow the setup in [CONTRIBUTING.md](../../../CONTRIBUTING.md). Then create the dataset:
 
 ```bash
 python -m generator.dataset

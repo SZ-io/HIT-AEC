@@ -198,7 +198,7 @@ def test_a_simpler_setting_stays_unless_the_gain_is_clear():
 
 @BOTH
 def test_committed_model_gives_the_expected_scores(model_class):
-    """The models in GitHub were trained on a Mac, and must work the same on Linux."""
+    """The models in GitHub were trained on a Mac, and must work the same on Linux and Windows."""
     expected = json.loads((base.SAVED_FOLDER / training.EXAMPLES_FILE).read_text(encoding="utf-8"))
     model = model_class.load()
     assert model.score(training.example_features()) == pytest.approx(expected[model.name], abs=1e-5, rel=1e-6)
