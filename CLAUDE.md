@@ -29,6 +29,7 @@ From `src/aec`, with the environment active:
 
 ```bash
 python -m pytest -n auto             # all tests, in parallel
+python -m tests.check_full_run       # the real commands, from the dataset to the dashboard
 python -m ruff check .               # code style
 python -m generator.dataset          # create the dataset. It is not in GitHub.
 python -m generator.data_check       # is the data too easy? It also reads test, so don't use it for tuning.
@@ -43,6 +44,7 @@ python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipy
 ## Rules for the code
 
 - All project code goes in `src/aec`. The only exceptions are files that must be in the repo root, like `CLAUDE.md`, `CONTRIBUTING.md` and `.github`.
+- Everything must work on Windows, Mac and Linux: code, commands and instructions. For example, use `pathlib` for paths, and always give `encoding="utf-8"` when opening a text file.
 - Never change anything in `labs`. Read only. If we need lab code, copy it into `src/aec`.
 - Build only what the issue asks for. Keep the code simple enough for two students to explain to their lecturer.
 - Don't change the main `README.md` unless the issue asks for it.
