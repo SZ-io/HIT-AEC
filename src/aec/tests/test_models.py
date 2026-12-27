@@ -1,3 +1,4 @@
+import copy
 import json
 import math
 from collections import namedtuple
@@ -15,7 +16,7 @@ from models.isolation_forest import IsolationForestModel
 
 TINY = {
     IsolationForestModel: {"trees": 10, "logins_per_tree": 32},
-    AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2},
+    AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2, "networks": 2},
 }
 BOTH = pytest.mark.parametrize("model_class", TINY)
 
@@ -124,6 +125,18 @@ def test_early_stopping_gets_only_the_latest_logins():
     first, last = split_last_part(np.arange(100))
     assert (len(first), len(last)) == (85, 15)
     assert first.max() < last.min()
+
+
+def test_autoencoder_score_is_the_average_of_different_networks(trained):
+    model = trained[AutoencoderModel]
+    together = model.score(ROWS)
+    alone = []
+    for network in model.networks:
+        one = copy.copy(model)
+        one.networks = [network]
+        alone.append(one.score(ROWS))
+    assert len(alone) == 2 and alone[0] != alone[1]
+    assert together == pytest.approx(np.mean(alone, axis=0), abs=2e-6)
 
 
 def test_shares_become_rarity_and_other_features_stay():
