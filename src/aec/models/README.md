@@ -8,7 +8,7 @@ scores = model.score(rows)           # rows = a list of LoginFeatures, also for 
 flagged = scores[0] > model.threshold
 ```
 
-- `base.py` – the shared structure, the check of the features and the scaling.
+- `base.py` – the shared structure, the check of the features, the rarity and the scaling.
 - `isolation_forest.py` and `autoencoder.py` – the two models.
 - `training.py` and `charts.py` – what the notebook needs: the data, the comparison of settings, tables and charts.
 - `saved` – the final models.
@@ -30,9 +30,15 @@ Every model has the same four actions:
 - **Scores are rounded to 6 decimals**, so one live login gets the same score as in a big batch.
 - **The Autoencoder runs only on CPU**, on every computer.
 
+## What the models do with the features
+
+- **Rarity:** every share feature becomes its negative log, so a very rare value stands out. A share of 1 becomes 0, 0.1 becomes 2.3, and a value the user never had becomes 5.3, because the smallest share is 0.005. This happens in `base.py`, so every model that inherits from `FeatureModel` gets it. The code in `features` stays the same.
+- **Isolation Forest doesn't use `failed_24h` and `failed_7d`.** The reason is in "Attacks stay in the history" below. The Autoencoder uses all 12 features.
+- **The Autoencoder is 5 networks**, and its score is their average. With seed 42 they have the seeds 42, 142, 242, 342 and 442. From outside it is one model, with the same four actions.
+
 ## The saved models
 
-Each folder in `saved` has the model file and `info.json`, with the settings, threshold, feature names in order, scaling and library versions. They take about 1 MB together.
+Each folder in `saved` has the model file (5 files for the Autoencoder, one for each network) and `info.json`, with the settings, threshold, feature names in order, scaling and library versions. They take about 1 MB together.
 
 - **They are committed to GitHub on purpose**, so the service and everyone in the project use exactly the same models without training.
 - **Running the notebook again replaces them**, on your computer only. To undo it, run this from `src/aec`: `git restore models/saved evaluation/results notebooks/train_models.ipynb`
@@ -44,11 +50,43 @@ Each folder in `saved` has the model file and `info.json`, with the settings, th
 
 ## Results on validation
 
-The number to beat is 40% of attacks caught, from the "at least two rules" score. **Neither model beats it yet.**
+The number to beat is 40% of attacks caught, from the "at least two rules" score. **The models are now about as good as the rules, but not clearly better.**
 
-| Model | Average of 5 seeds | Range | Saved model (seed 42) |
-|---|---|---|---|
-| Isolation Forest | 35.2% | 33.3-37.3% | 36.0% (27 of 75) |
-| Autoencoder | 21.1% | 10.7-32.0% | 25.3% (19 of 75) |
+| Model | Average of 5 seeds, before | Average of 5 seeds, now | Range now | Saved model (seed 42) |
+|---|---|---|---|---|
+| Isolation Forest | 35.2% | 42.7% | 38.7-46.7% | 38.7% (29 of 75) |
+| Autoencoder | 21.1% | 39.7% | 33.3-48.0% | 41.3% (31 of 75) |
 
-The [notebook](../notebooks/train_models.ipynb) has the settings we compared, the results for each attack type, and why the models miss attacks.
+- **The differences from the rules are small.** 40% is 30 of 75 attacks, so the saved models are one attack below and one above.
+- **On 5 extra datasets** (other generator seeds) it is similar: 40.9% for Isolation Forest and 35.4% for the Autoencoder, against 38.9% for the rules. We chose the changes on these datasets, so the 40.9% may be slightly optimistic.
+- **The models and the rules catch different attacks.** The rules are better at `password_guessing`. The models catch some `known_network`, which the rules miss completely.
+- **Business trips are the new weak point of Isolation Forest:** 6 of its 10 false alarms, out of only 18 such logins.
+
+The [notebook](../notebooks/train_models.ipynb) has what was wrong, what we changed, and the results for each attack type.
+
+## Attacks stay in the history
+
+**An attack also makes the real user look suspicious afterwards.** A live system doesn't know which logins were attacks, so they stay in the user's history. The attacker's failed attempts are then counted in `failed_24h` and `failed_7d` of the user's own next logins, for up to 7 days.
+
+We measured this on the 5 extra datasets, with the first version of Isolation Forest:
+
+- **96% of the harmless logins with the highest scores** came within 7 days after an attack on the same user. Among all harmless logins it is 62%.
+- **They push the threshold up**, so real attacks are missed:
+
+| Isolation Forest, first version | Attacks caught at 1% false alarms |
+|---|---|
+| As it was | 30.8% |
+| If earlier attacks never entered the history | 36.1% |
+| If harmless logins up to 7 days after an attack were not counted | 44.8% |
+
+The last two lines are only to understand the problem. A live system can't do this, because it doesn't have the labels.
+
+**What we did:** we compared three options on the 5 extra datasets, with rarity and the 5 networks already in place. We decided before the comparison to change only for a gain of at least 3 percentage points.
+
+| Model | Keep them | Limit each to 3 | Don't give them | Choice |
+|---|---|---|---|---|
+| Isolation Forest | 35.6% | 38.4% | 40.9% | Don't give them |
+| Autoencoder | 35.4% | 33.5% | 37.2% | Keep them |
+
+- **The price:** Isolation Forest can't see failed attempts that are spread over several days, as in `slow_attack`. It still sees the ones just before the login, in `failed_now`.
+- **Our data makes the effect look bigger than in real life.** Validation has 75 attacks on 15 users in about 5 weeks, so most logins come soon after an attack. With rarer attacks it should be much smaller.

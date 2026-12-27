@@ -18,11 +18,15 @@ SAVED_FOLDER = Path(__file__).parent / "saved"  # one folder per model, committe
 # One login and a big batch can differ in the last digits. After rounding they give the same score.
 SCORE_DIGITS = 6
 
+SHARES = [number for number, name in enumerate(FEATURE_NAMES) if name.endswith("_share")]
+SMALLEST_SHARE = 0.005  # half a login out of the user's last 100. The log of 0 doesn't exist.
+
 
 class FeatureModel:
     """A model that learns harmless logins from their features. A higher score is more suspicious."""
 
     name = None  # also the name of the saved folder and of the evaluation result
+    ignored = ()  # features that this model doesn't use
     libraries = ()  # the libraries that this model needs to give the same scores after loading
 
     def __init__(self, seed=42, **settings):
@@ -32,7 +36,7 @@ class FeatureModel:
 
     def train(self, rows):
         """Learn from the features of harmless logins, in time order."""
-        values = check_features(rows)
+        values = self.prepared(rows)
         if len(values) < 2:
             raise ValueError("training needs at least 2 logins")
         self.fit(values)
@@ -41,7 +45,7 @@ class FeatureModel:
     def score(self, rows):
         """Return one score for each login."""
         self.check_trained()
-        values = check_features(rows)
+        values = self.prepared(rows)
         if len(values) == 0:
             return []
         return [round(float(score), SCORE_DIGITS) for score in self.raw_scores(self.scaled(values))]
@@ -58,6 +62,7 @@ class FeatureModel:
             "settings": self.settings,
             "threshold": self.threshold,
             "features": list(FEATURE_NAMES),
+            "ignored": list(self.ignored),
             "scaling": {"mean": self.mean.tolist(), "scale": self.scale.tolist()},
             "versions": library_versions(self.libraries),
         }
@@ -88,6 +93,11 @@ class FeatureModel:
         model.load_model(folder)
         return model
 
+    def prepared(self, rows):
+        """Check the features, turn the shares into rarity, and remove what this model doesn't use."""
+        values = with_rarity(check_features(rows))
+        return np.delete(values, [FEATURE_NAMES.index(name) for name in self.ignored], axis=1)
+
     def check_trained(self):
         if self.mean is None:
             raise ValueError(f"{self.name} is not trained yet")
@@ -115,6 +125,16 @@ class FeatureModel:
 
     def load_model(self, folder):
         raise NotImplementedError
+
+
+def with_rarity(values):
+    """Turn every share into its rarity, the negative log, so that a very rare value stands out.
+
+    A share of 1 becomes 0, 0.1 becomes 2.3, and a value the user never had becomes 5.3.
+    """
+    values = values.copy()
+    values[:, SHARES] = -np.log(np.maximum(values[:, SHARES], SMALLEST_SHARE))
+    return values
 
 
 def check_features(rows):

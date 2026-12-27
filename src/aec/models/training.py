@@ -35,6 +35,11 @@ SIMPLE_SCORES = {
     "at_least_two_rules": "At least two rules",
     "failed_and_ip": "Failed attempts and IP",
 }
+# The first version of the two models (issue #14), on the same validation logins.
+BEFORE = {
+    "Isolation Forest": {"average": "35.2 (33.3-37.3)", "saved": 27, "types": [15, 7, 0, 1, 4]},
+    "Autoencoder": {"average": "21.1 (10.7-32.0)", "saved": 19, "types": [8, 10, 0, 0, 1]},
+}
 EXAMPLES_FILE = "example_scores.json"
 
 
@@ -148,6 +153,27 @@ def results_table(results):
             for name, result in results.items()
         }
     ).T
+
+
+def before_and_after_table(results, final_runs):
+    """The first version of each model, the improved one, and the best simple score."""
+    lines = {}
+    for name, runs in final_runs.items():
+        old = BEFORE[name]
+        average_after = average_and_range([run["attacks_caught"]["percent"] for run in runs])
+        lines[f"{name}, before"] = [old["average"], old["saved"], *old["types"]]
+        lines[f"{name}, after"] = [average_after, *caught_and_types(results[name])]
+    rules = results["At least two rules"]
+    lines["At least two rules"] = [f"{rules['attacks_caught']['percent']:.1f}", *caught_and_types(rules)]
+    columns = ["Average of 5 seeds, %", "Saved model (of 75)", *ATTACK_COUNTS]
+    return pd.DataFrame.from_dict(lines, orient="index", columns=columns)
+
+
+def caught_and_types(result):
+    """The attacks caught, in total and of each type."""
+    return [result["attacks_caught"]["flagged"]] + [
+        result["attacks_caught_by_type"][kind]["flagged"] for kind in ATTACK_COUNTS
+    ]
 
 
 def types_table(results):

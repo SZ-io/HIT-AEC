@@ -10,6 +10,8 @@ FILE = "model.joblib"
 
 class IsolationForestModel(FeatureModel):
     name = "isolation_forest"
+    # An attacker's failed attempts stay here for days, and made the real user look suspicious. See README.md.
+    ignored = ("failed_24h", "failed_7d")
     libraries = ("scikit-learn", "numpy")
 
     def __init__(self, trees=300, logins_per_tree=256, features_per_tree=1.0, seed=42):

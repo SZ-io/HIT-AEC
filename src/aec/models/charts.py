@@ -80,10 +80,10 @@ def seeds_chart(percents, target):
 
 
 def learning_chart(model):
-    """How the rebuilding error of the Autoencoder falls while it learns."""
-    axes = new_chart("Autoencoder training (seed 42)")
+    """How the rebuilding error of the Autoencoder falls while it learns. The first network is an example."""
+    axes = new_chart("Autoencoder training (the first of the 5 networks)")
     for key, label, color in [("loss", "First 85% of train", "#257de0"), ("val_loss", "Last 15% of train", "#f47230")]:
-        errors = model.history[key]
+        errors = model.histories[0][key]
         axes.plot(range(1, len(errors) + 1), errors, color=color, linewidth=2, label=label)
     axes.set_ylim(bottom=0)
     axes.set_xlabel("Epoch (one pass over the training logins)")

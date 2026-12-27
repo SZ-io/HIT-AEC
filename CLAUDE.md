@@ -5,7 +5,7 @@ A student project that scores every login and finds account takeovers. `README.m
 ## Status
 
 - **Finished:** M1 (foundation) and M2 (login generator, dataset, live stream and data check).
-- **In progress:** M3, the first working version. The shared feature code (#12), the evaluation script (#13) and the training notebook with the first two models (#14) are built. Neither model beats the simple rules yet. Next are the service and the dashboard.
+- **In progress:** M3, the first working version. The shared feature code (#12), the evaluation script (#13) and the training notebook with the first two models (#14) are built. After improving them (#58), both models are about as good as the simple rules, but not clearly better. Next are the service and the dashboard.
 - **Not built yet:** `service` and `dashboard` have only a README.
 
 The open issues and milestones on GitHub are the full plan.

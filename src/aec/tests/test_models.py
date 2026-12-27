@@ -1,3 +1,4 @@
+import copy
 import json
 import math
 from collections import namedtuple
@@ -15,7 +16,7 @@ from models.isolation_forest import IsolationForestModel
 
 TINY = {
     IsolationForestModel: {"trees": 10, "logins_per_tree": 32},
-    AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2},
+    AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2, "networks": 2},
 }
 BOTH = pytest.mark.parametrize("model_class", TINY)
 
@@ -126,10 +127,39 @@ def test_early_stopping_gets_only_the_latest_logins():
     assert first.max() < last.min()
 
 
+def test_autoencoder_score_is_the_average_of_different_networks(trained):
+    model = trained[AutoencoderModel]
+    together = model.score(ROWS)
+    alone = []
+    for network in model.networks:
+        one = copy.copy(model)
+        one.networks = [network]
+        alone.append(one.score(ROWS))
+    assert len(alone) == 2 and alone[0] != alone[1]
+    assert together == pytest.approx(np.mean(alone, axis=0), abs=2e-6)
+
+
+def test_shares_become_rarity_and_other_features_stay():
+    row = ROWS[0]._replace(device_share=1.0, city_share=0.1, hour_share=0.0, failed_now=3.0)
+    values = np.array([row])
+    changed = LoginFeatures(*base.with_rarity(values)[0])
+    assert (changed.device_share, changed.city_share) == pytest.approx((0, 2.3026), abs=1e-4)
+    assert changed.hour_share == pytest.approx(5.2983, abs=1e-4)  # a share of 0 has a limit
+    assert (changed.failed_now, changed.ip_uses) == (3, row.ip_uses)
+    assert values[0][FEATURE_NAMES.index("city_share")] == 0.1  # the original table didn't change
+
+
+def test_isolation_forest_ignores_earlier_failed_attempts(trained):
+    changed = [row._replace(failed_24h=30.0, failed_7d=50.0) for row in ROWS]
+    forest, network = trained[IsolationForestModel], trained[AutoencoderModel]
+    assert forest.score(changed) == forest.score(ROWS)
+    assert network.score(changed) != network.score(ROWS)  # the Autoencoder still uses them
+
+
 def test_autoencoder_scaling_ignores_the_early_stopping_logins():
     changed = ROWS[:68] + [STRANGE] * 12  # the last 15% of 80
     model = AutoencoderModel(**TINY[AutoencoderModel]).train(changed)
-    assert model.mean == pytest.approx(np.mean(ROWS[:68], axis=0))
+    assert model.mean == pytest.approx(np.mean(base.with_rarity(np.array(ROWS[:68])), axis=0))
 
 
 def test_attacks_stay_in_the_history_but_not_in_training(tmp_path):
