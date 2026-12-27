@@ -5,7 +5,7 @@ A student project that scores every login and finds account takeovers. `README.m
 ## Status
 
 - **Finished:** M1 (foundation) and M2 (login generator, dataset, live stream and data check).
-- **In progress:** M3, the first working version. The shared feature code (#12) is built. Next are the evaluation script, the training notebook, the service and the dashboard.
+- **In progress:** M3, the first working version. The shared feature code (#12) and the evaluation script (#13) are built. Next are the training notebook, the service and the dashboard.
 - **Not built yet:** `models`, `notebooks`, `service` and `dashboard` have only a README.
 
 The open issues and milestones on GitHub are the full plan.
@@ -17,6 +17,7 @@ The open issues and milestones on GitHub are the full plan.
 - `src/aec/generator/README.md` – users, logins, attacks, dataset and live stream
 - `src/aec/generator/DATA_CHECK.md` – why the data is not too easy
 - `src/aec/features/README.md` – the features, and what a new user gets
+- `src/aec/evaluation/README.md` – how models are measured, and the numbers they must beat
 - `src/aec/baseline/BASELINE.md` – the Lab 2 "before" result
 
 ## Commands
@@ -30,6 +31,7 @@ python -m generator.dataset          # create the dataset. It is not in GitHub.
 python -m generator.data_check       # is the data too easy? It also reads test, so don't use it for tuning.
 python -m generator.stream           # print live logins
 python -m features.feature_report    # the features on validation
+python -m evaluation.simple_scores   # the simple scores our models must beat, on validation
 ```
 
 ## Rules for the code
