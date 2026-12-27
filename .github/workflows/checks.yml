@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# A new commit in a pull request cancels its old run. On main every run has its own group, so it always finishes.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 # Read-only: the checks never change the repo.
 permissions:
   contents: read
@@ -36,9 +41,11 @@ jobs:
         run: python -m ruff check .
 
       # Runs even if the style check failed, so both results are visible.
+      # -n auto runs the tests in parallel, with one worker for each processor.
+      # worksteal gives waiting tests to a worker that has finished its own.
       - name: Run tests
         if: ${{ !cancelled() }}
-        run: python -m pytest
+        run: python -m pytest -n auto --dist worksteal
 
   labs-unchanged:
     if: github.event_name == 'pull_request'
