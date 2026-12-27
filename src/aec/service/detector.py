@@ -7,7 +7,7 @@ from features.login_features import FeatureCalculator, calculate_features
 from generator.dataset import PARTS, load_part
 from models.autoencoder import AutoencoderModel
 from models.isolation_forest import IsolationForestModel
-from service.decision import decide
+from service.decision import DECISIONS, decide
 from service.storage import ScoredLogin
 
 
@@ -96,6 +96,11 @@ class Detector:
     def latest(self, limit):
         with self.lock:
             return self.storage.latest(limit)
+
+    def feed(self, limit):
+        """Return (counts, the latest logins), both from the same moment. Every decision has a count, also 0."""
+        with self.lock:
+            return dict.fromkeys(DECISIONS, 0) | self.storage.count_decisions(), self.storage.latest(limit)
 
     def count(self):
         with self.lock:

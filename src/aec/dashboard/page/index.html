@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account Takeover Shield</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Account Takeover Shield</h1>
+    <p id="status" class="connecting" role="status">Connecting</p>
+  </header>
+
+  <!-- The attack buttons (#28) go here. -->
+
+  <!-- dashboard.js adds one count for each decision. The filter (#26) can turn them into buttons. -->
+  <section id="counts" aria-label="Number of logins for each decision"></section>
+
+  <p id="problem" role="alert" hidden></p>
+
+  <main>
+    <section id="feed" class="panel" aria-label="Live logins">
+      <h2>Live logins</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Table of logins">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="time">Local time</th>
+              <th scope="col" class="user">User</th>
+              <th scope="col" class="city">City</th>
+              <th scope="col" class="device">Device</th>
+              <th scope="col" class="network">Network</th>
+              <th scope="col" class="risk">Risk</th>
+              <th scope="col" class="decision">Decision</th>
+            </tr>
+          </thead>
+          <tbody id="logins"></tbody>
+        </table>
+        <div id="empty" hidden>
+          <p>No logins yet. They will appear here by themselves.</p>
+          <p>To send live logins, run this in a second terminal: <code>python -m service.send_logins</code></p>
+        </div>
+      </div>
+      <p id="limit" hidden></p>
+    </section>
+
+    <!-- The details panel (#27) goes here, as a second <section class="panel">. -->
+  </main>
+</body>
+</html>

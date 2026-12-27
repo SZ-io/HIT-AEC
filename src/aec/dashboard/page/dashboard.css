@@ -1,0 +1,144 @@
+:root {
+  --page: #0f1622;
+  --panel: #182233;
+  --line: #29364c;
+  --strong-line: #34435c;
+  --text: #e8edf5;
+  --quiet-text: #b4c0d2;
+
+  --allow: #5fd3a5;
+  --monitor: #f1d36b;
+  --verify: #f2994f;
+  --block: #ff7f7a;
+  --unknown: #c6d0df;
+
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --number-font: "IBM Plex Mono", ui-monospace, Consolas, Menlo, monospace;
+}
+
+/* The sizes are in rem, so on a wide screen, such as a projector, everything is larger */
+html { font-size: 16px; }
+@media (min-width: 1700px) { html { font-size: 20px; } }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: 100vh;
+  min-height: 560px;
+  margin: 0;
+  padding: 1.5rem 2rem 2rem;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.4 var(--font);
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { margin-bottom: 0.625rem; font-size: 1.125rem; font-weight: 600; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* The connection: a colored dot and a text */
+#status { display: flex; align-items: center; gap: 0.625rem; color: var(--quiet-text); }
+#status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--unknown); }
+#status.live::before { background: var(--allow); }
+#status.problem::before { background: var(--block); }
+
+#problem { padding: 0.875rem 1.125rem; border-left: 0.25rem solid var(--block); border-radius: 0.625rem; background: var(--panel); }
+
+/* Each decision sets --color, for its count and for its label in the table */
+.allow { --color: var(--allow); }
+.monitor { --color: var(--monitor); }
+.verify { --color: var(--verify); }
+.block { --color: var(--block); }
+.unknown { --color: var(--unknown); }
+
+#counts { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1.375rem;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.count strong { color: var(--color, var(--text)); font-size: 1.875rem; font-weight: 600; line-height: 1; }
+
+main { display: flex; flex: 1; gap: 1.25rem; min-height: 0; }
+.panel { min-width: 0; padding: 1.125rem 1.25rem; border-radius: 0.625rem; background: var(--panel); }
+#feed { display: flex; flex: 1; flex-direction: column; }
+#limit { margin-top: 0.625rem; color: var(--quiet-text); font-size: 0.875rem; }
+
+/* The table */
+.scroll { flex: 1; min-height: 0; overflow: auto; }
+.scroll:focus-visible { outline: 3px solid #8ab8ff; outline-offset: 2px; }
+
+table {
+  width: 100%;
+  min-width: 56.25rem;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: left;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  padding: 0.5rem 0.625rem;
+  border-bottom: 1px solid var(--strong-line);
+  background: var(--panel);
+  color: var(--quiet-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+td, tbody th {
+  height: 3.25rem;
+  padding: 0.25rem 0.625rem;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+tbody th { font-weight: 500; }
+small { display: block; color: var(--quiet-text); font-size: 0.8125rem; }
+
+th.time { width: 15%; }
+th.user { width: 12%; }
+th.city { width: 16%; }
+th.device { width: 14%; }
+th.network { width: 20%; }
+th.risk { width: 9%; }
+th.decision { width: 14%; }
+
+td.time, td.risk { font-family: var(--number-font); font-size: 0.9375rem; }
+.risk { text-align: right; }
+th.decision, td.decision { padding-left: 1.5rem; }
+
+.badge {
+  display: inline-block;
+  padding: 0.1875rem 0.75rem;
+  border-radius: 6px;
+  background: var(--color);
+  color: var(--page);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+#empty { padding: 2.5rem 0.625rem; color: var(--quiet-text); text-align: center; }
+#empty p + p { margin-top: 8px; }
+code { color: var(--text); font-family: var(--number-font); }
+
+/* A new login is lighter for a moment */
+@media (prefers-reduced-motion: no-preference) {
+  .new { animation: new-login 1.5s ease-out; }
+  @keyframes new-login { from { background: #34486a; } }
+}

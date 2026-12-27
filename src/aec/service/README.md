@@ -9,6 +9,8 @@ python -m service.app             # start the service. Ctrl+C stops it.
 python -m service.app --fresh     # delete the service database first, and start with a new one
 ```
 
+It also shows the [dashboard](../dashboard/README.md), on http://127.0.0.1:8000.
+
 Then, in a second terminal:
 
 ```bash
@@ -30,9 +32,10 @@ Open http://127.0.0.1:8000/docs to see and try them in the browser.
 | `POST /logins` | Scores one login, in the format of [LOGIN_FORMAT.md](../LOGIN_FORMAT.md) |
 | `GET /logins?limit=50` | The latest scored logins, newest first. At most 1000. |
 | `GET /logins/{login_id}` | One scored login |
+| `GET /feed?limit=100` | What the dashboard shows: a count for each decision over all the scored logins, and the latest ones |
 | `GET /health` | The loaded models and the number of logins |
 
-The first three return the login with its answer:
+The first three return logins with their answer:
 
 ```json
 {
@@ -81,7 +84,7 @@ This is a simple first version, only in `decision.py`. Milestone 5 replaces it.
 
 ## The files
 
-- `app.py` – the addresses and the start command.
+- `app.py` – the addresses, the dashboard page and the start command.
 - `detector.py` – handles one login: features, scores, decision and saving.
 - `decision.py` – combines the scores. Replaced in milestone 5.
 - `storage.py` – the SQLite file.
