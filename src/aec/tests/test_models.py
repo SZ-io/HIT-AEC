@@ -126,10 +126,20 @@ def test_early_stopping_gets_only_the_latest_logins():
     assert first.max() < last.min()
 
 
+def test_shares_become_rarity_and_other_features_stay():
+    row = ROWS[0]._replace(device_share=1.0, city_share=0.1, hour_share=0.0, failed_now=3.0)
+    values = np.array([row])
+    changed = LoginFeatures(*base.with_rarity(values)[0])
+    assert (changed.device_share, changed.city_share) == pytest.approx((0, 2.3026), abs=1e-4)
+    assert changed.hour_share == pytest.approx(5.2983, abs=1e-4)  # a share of 0 has a limit
+    assert (changed.failed_now, changed.ip_uses) == (3, row.ip_uses)
+    assert values[0][FEATURE_NAMES.index("city_share")] == 0.1  # the original table didn't change
+
+
 def test_autoencoder_scaling_ignores_the_early_stopping_logins():
     changed = ROWS[:68] + [STRANGE] * 12  # the last 15% of 80
     model = AutoencoderModel(**TINY[AutoencoderModel]).train(changed)
-    assert model.mean == pytest.approx(np.mean(ROWS[:68], axis=0))
+    assert model.mean == pytest.approx(np.mean(base.with_rarity(np.array(ROWS[:68])), axis=0))
 
 
 def test_attacks_stay_in_the_history_but_not_in_training(tmp_path):
