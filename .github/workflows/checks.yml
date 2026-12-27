@@ -36,9 +36,11 @@ jobs:
         run: python -m ruff check .
 
       # Runs even if the style check failed, so both results are visible.
+      # -n auto runs the tests in parallel, with one worker for each processor.
+      # worksteal gives waiting tests to a worker that has finished its own.
       - name: Run tests
         if: ${{ !cancelled() }}
-        run: python -m pytest
+        run: python -m pytest -n auto --dist worksteal
 
   labs-unchanged:
     if: github.event_name == 'pull_request'
