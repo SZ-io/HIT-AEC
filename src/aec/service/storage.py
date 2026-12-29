@@ -4,9 +4,10 @@ import json
 import sqlite3
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from login_event import LoginEvent
+from service.explain import NO_TECHNIQUE, ExplanationReason
 
 # SQLite keeps this number inside the file. It tells our database from any other file.
 OUR_DATABASE = 0x41454331  # "AEC1"
@@ -21,7 +22,8 @@ CREATE TABLE IF NOT EXISTS logins (
     login TEXT NOT NULL,
     scores TEXT,
     risk_score REAL,
-    decision TEXT
+    decision TEXT,
+    details TEXT
 );
 CREATE INDEX IF NOT EXISTS logins_of_user ON logins (user_id);
 """
@@ -35,9 +37,15 @@ class ScoredLogin(BaseModel):
     """A login with the answer of the service."""
 
     login: LoginEvent
-    scores: dict[str, float]  # {model name: score}
+    scores: dict[str, float]  # {model name: raw score}
+    normalized_scores: dict[str, float] = Field(default_factory=dict)  # {model name: 0-1 score}
     risk_score: float  # from 0 to 1
+    mean_score: float = 0.0  # average normalized score before the safety rule
+    safety_rule_triggered: bool = False
     decision: str
+    network_known: bool = False
+    reasons: list[ExplanationReason] = Field(default_factory=list)
+    mitre_attack: str = NO_TECHNIQUE
 
 
 class Storage:
@@ -59,19 +67,28 @@ class Storage:
 
     def add(self, scored):
         login = scored.login
+        details = {
+            "normalized_scores": scored.normalized_scores,
+            "mean_score": scored.mean_score,
+            "safety_rule_triggered": scored.safety_rule_triggered,
+            "network_known": scored.network_known,
+            "reasons": [r.model_dump() for r in scored.reasons],
+            "mitre_attack": scored.mitre_attack,
+        }
         with self.connection:
             self.connection.execute(
-                "INSERT INTO logins (login_id, user_id, login, scores, risk_score, decision) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO logins (login_id, user_id, login, scores, risk_score, decision, details) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     str(login.login_id), login.user_id, login.model_dump_json(),
-                    json.dumps(scored.scores), scored.risk_score, scored.decision,
+                    json.dumps(scored.scores), scored.risk_score, scored.decision, json.dumps(details),
                 ),
             )  # fmt: skip
 
     def find(self, login_id):
         """Return (login, its ScoredLogin). The second is None for a dataset login, and both if there is no such login."""
         row = self.connection.execute(
-            "SELECT login, scores, risk_score, decision FROM logins WHERE login_id = ?", (str(login_id),)
+            "SELECT login, scores, risk_score, decision, details FROM logins WHERE login_id = ?", (str(login_id),)
         ).fetchone()
         if row is None:
             return None, None
@@ -80,7 +97,7 @@ class Storage:
     def latest(self, limit):
         """The last scored logins, newest first."""
         rows = self.connection.execute(
-            "SELECT login, scores, risk_score, decision FROM logins "
+            "SELECT login, scores, risk_score, decision, details FROM logins "
             "WHERE decision IS NOT NULL ORDER BY number DESC LIMIT ?",
             (limit,),
         )
@@ -108,12 +125,19 @@ class Storage:
 
 
 def to_scored(row):
-    login, scores, risk_score, decision = row
+    login, scores, risk_score, decision, raw_details = row
+    details = json.loads(raw_details) if raw_details else {}
     return ScoredLogin(
         login=LoginEvent.model_validate_json(login),
         scores=json.loads(scores),
+        normalized_scores=details.get("normalized_scores", {}),
         risk_score=risk_score,
+        mean_score=details.get("mean_score", risk_score),
+        safety_rule_triggered=details.get("safety_rule_triggered", False),
         decision=decision,
+        network_known=details.get("network_known", False),
+        reasons=[ExplanationReason(**r) for r in details.get("reasons", [])],
+        mitre_attack=details.get("mitre_attack", NO_TECHNIQUE),
     )
 
 
@@ -128,6 +152,7 @@ def open_database(path):
         check_it_is_ours(connection, path, new_is_fine=True)
         connection.execute("PRAGMA locking_mode = EXCLUSIVE")  # keep the file to ourselves until we close it
         connection.executescript(f"BEGIN EXCLUSIVE; PRAGMA application_id = {OUR_DATABASE}; {TABLE} COMMIT;")
+        _ensure_details_column(connection)
     except sqlite3.Error as error:
         connection.close()
         raise StorageError(explain(error, path)) from error
@@ -135,6 +160,13 @@ def open_database(path):
         connection.close()
         raise
     return connection
+
+
+def _ensure_details_column(connection):
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(logins)")}
+    if "details" not in columns:
+        with connection:
+            connection.execute("ALTER TABLE logins ADD COLUMN details TEXT")
 
 
 def check_it_is_ours(connection, path, new_is_fine):

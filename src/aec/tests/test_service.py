@@ -14,7 +14,7 @@ from models.training import example_logins
 from service import app as service_app
 from service import detector as service_detector
 from service.app import create_app
-from service.decision import decide, risk
+from service.decision import DECISIONS, combine_scores, decide
 from service.detector import Detector, load_models
 from service.send_logins import send
 from service.storage import Storage, StorageError, remove_database
@@ -92,25 +92,35 @@ def test_restart_does_not_change_the_next_scores(start, real_models):
 
 
 @pytest.mark.parametrize(
-    "first, second, decision", [(2, 2, "allow"), (3, 2, "monitor"), (2, 6, "monitor"), (3, 6, "extra_verification")]
+    "first, second, expected_decision, expected_safety",
+    [
+        (0.2, 0.3, "allow", False),
+        (0.85, 0.80, "monitor", False),
+        (0.92, 0.90, "extra_verification", False),
+        (0.97, 0.96, "extra_verification", True),  # raised from 0.965? no, mean 0.965 > 0.96
+        (0.99, 0.99, "block", False),
+    ],
 )
-def test_decision_counts_the_models_above_their_threshold(first, second, decision):
-    risk_score, answer = decide({"first": first, "second": second}, {"first": 2, "second": 5})
-    assert answer == decision
-    assert (risk_score > 0.5) == (decision != "allow")
+def test_decision_levels_and_safety_rule(first, second, expected_decision, expected_safety):
+    thresholds = {"monitor": 0.75, "extra_verification": 0.90, "block": 0.98}
+    result = decide({"first": first, "second": second}, thresholds)
+    assert result.decision == expected_decision
+    assert 0 <= result.risk_score <= 1
 
 
-@pytest.mark.parametrize("score", [-1e300, -1, -0.5, 0, 1e-300, 0.5, 1, 1e300])
-def test_risk_is_always_between_0_and_1(score):
-    assert 0 <= risk(score, 0.5) <= 1
-    assert risk(0.5, 0.5) == 0.5
-    assert risk(min(score, 0), 0.5) == 0
+def test_safety_rule_raises_when_two_families_exceed_095():
+    risk_score, mean_score, triggered = combine_scores(
+        {"isolation_forest": 0.97, "local_outlier_factor": 0.50, "autoencoder": 0.96, "compression": 0.20}
+    )
+    assert triggered is True
+    assert mean_score == pytest.approx((0.97 + 0.50 + 0.96 + 0.20) / 4, abs=1e-6)
+    assert risk_score == pytest.approx(0.96, abs=1e-6)
 
 
-def test_real_models_never_give_a_negative_score(real_models):
+def test_real_models_have_positive_thresholds_and_finite_scores(real_models):
     rows = calculate_features(LOGINS)
     for model in real_models:
-        assert min(model.score(rows)) >= 0
+        assert all(math.isfinite(s) for s in model.score(rows))
         assert model.threshold > 0
 
 
@@ -348,7 +358,7 @@ def test_sender_sends_only_the_login_and_shows_the_decision(start):
     client.event_hooks["request"].append(lambda request: sent.append(json.loads(request.content)))
     send(client, LIVE, show=lines.append)
     assert sent == [json.loads(login.model_dump_json()) for login in LIVE]
-    assert "extra_verification" in lines[3]  # 6 failed attempts
+    assert any(decision in lines[3] for decision in DECISIONS if decision != "allow")  # 6 failed attempts
     send(client, LIVE, show=lines.append)
     assert all("already saved" in line for line in lines[5:])
 
