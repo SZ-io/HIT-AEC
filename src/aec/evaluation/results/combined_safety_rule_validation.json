@@ -2,12 +2,12 @@
   "name": "combined_safety_rule",
   "part": "validation",
   "false_alarm_limit_percent": 1,
-  "threshold": 0.975538,
-  "roc_auc": 0.9379,
+  "threshold": 0.98728,
+  "roc_auc": 0.9388,
   "attacks_caught": {
-    "flagged": 34,
+    "flagged": 30,
     "total": 75,
-    "percent": 45.33
+    "percent": 40.0
   },
   "false_alarms": {
     "flagged": 10,
@@ -21,19 +21,19 @@
       "percent": 100.0
     },
     "password_guessing": {
-      "flagged": 10,
+      "flagged": 9,
       "total": 15,
-      "percent": 66.67
+      "percent": 60.0
     },
     "mimic": {
-      "flagged": 1,
+      "flagged": 0,
       "total": 15,
-      "percent": 6.67
+      "percent": 0.0
     },
     "known_network": {
-      "flagged": 5,
+      "flagged": 3,
       "total": 15,
-      "percent": 33.33
+      "percent": 20.0
     },
     "slow_attack": {
       "flagged": 3,
@@ -48,14 +48,14 @@
       "percent": 0.73
     },
     "business_trip": {
-      "flagged": 1,
+      "flagged": 2,
       "total": 18,
-      "percent": 5.56
+      "percent": 11.11
     },
     "new_device": {
-      "flagged": 1,
+      "flagged": 0,
       "total": 10,
-      "percent": 10.0
+      "percent": 0.0
     },
     "late_work": {
       "flagged": 0,

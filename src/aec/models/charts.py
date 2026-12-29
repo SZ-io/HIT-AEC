@@ -8,8 +8,10 @@ from generator.attacks import ATTACK_COUNTS
 COLORS = {
     "Isolation Forest": "#257de0",
     "Autoencoder": "#f47230",
+    "Variational AE": "#e17055",
     "Local Outlier Factor": "#8e44ad",
     "Gaussian Mixture": "#d63031",
+    "Compression": "#0984e3",
     "At least two rules": "#00b894",
 }
 OTHER = "#b8b8b8"

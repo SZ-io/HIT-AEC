@@ -80,7 +80,8 @@ def test_service_gives_the_same_scores_as_the_notebook_code(start, real_models):
     client = start(real_models)
     answers = [post(client, login).json() for login in LIVE]
     for model in real_models:
-        assert [answer["scores"][model.name] for answer in answers] == model.score(rows)
+        items = LIVE if getattr(model, "uses_raw_logins", False) else rows
+        assert [answer["scores"][model.name] for answer in answers] == model.score(items)
     assert all(0 <= answer["risk_score"] <= 1 for answer in answers)
 
 
@@ -120,7 +121,8 @@ def test_safety_rule_raises_when_two_families_exceed_095():
 def test_real_models_have_positive_thresholds_and_finite_scores(real_models):
     rows = calculate_features(LOGINS)
     for model in real_models:
-        assert all(math.isfinite(s) for s in model.score(rows))
+        items = LOGINS if getattr(model, "uses_raw_logins", False) else rows
+        assert all(math.isfinite(s) for s in model.score(items))
         assert model.threshold > 0
 
 

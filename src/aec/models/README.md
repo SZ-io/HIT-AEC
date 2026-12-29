@@ -9,9 +9,11 @@ flagged = scores[0] > model.threshold
 ```
 
 - `base.py` – the shared structure, the check of the features, the rarity and the scaling.
-- `isolation_forest.py`, `autoencoder.py`, `local_outlier_factor.py` and `gaussian_mixture.py` – the four feature-based models.
-- `training.py` and `charts.py` – what the notebook needs: the data, the comparison of settings, tables and charts.
-- `saved` – the final models.
+- `isolation_forest.py`, `autoencoder.py`, `variational_autoencoder.py`, `local_outlier_factor.py` and `gaussian_mixture.py` – the five feature-based models.
+- `compression.py` – raw-login compression model (zlib, CPU-only, 0.0627 ms/login on validation).
+- `calibration.py` – unified 0-1 empirical-CDF score normalization fitted on harmless validation logins only.
+- `training.py` and `charts.py` – what the notebooks need: the data, the comparison of settings, tables and charts.
+- `saved` – the final models, `calibration.json`, and `decision_thresholds.json`.
 
 ## The structure
 
@@ -58,6 +60,10 @@ The number to beat is 40% of attacks caught, from the "at least two rules" score
 | Autoencoder | 21.1% | 39.7% | 33.3-48.0% | 41.3% (31 of 75) |
 | Local Outlier Factor | — | 21.3% (deterministic) | — | 21.3% (16 of 75) |
 | Gaussian Mixture | — | 38.4% | (5 seeds, 0 above 40%) | 40.0% (30 of 75) |
+| Variational AE | — | — | — | 36.0% (27 of 75) |
+| Compression (zlib, raw logins) | — | 8.0% (deterministic) | — | 8.0% (6 of 75, 0.0627 ms/login) |
+
+- Run `python -m evaluation.compare_models` to see the full 6-model × 5-attack-type matrix and uniquely caught attacks on validation (`Autoencoder`: 1 `mimic`, `Gaussian Mixture`: 2 `known_network` + 1 `password_guessing`, `Variational AE`: 2 `slow_attack`; union = 42/75).
 
 - **LOF and GMM (issue #18)** use all 12 features with the shared rarity step and pre-chosen minimal settings (`neighbors=20` with `novelty=True`; `components=5`, `covariance_type="full"`, `reg_covar=1e-4`, `n_init=3`). Neither beats the 40% simple rules on average, and both miss `mimic` completely, **but they complement the earlier models well on `known_network`** (LOF: 6 of 15, GMM: 8 of 15, vs. 0 for the rules) and trigger **0 false alarms on `business_trip`**.
 - Note that `GaussianMixtureModel` can return **negative raw scores** (when density > 1), which Issue #22 (unified 0–1 scale) will handle.
