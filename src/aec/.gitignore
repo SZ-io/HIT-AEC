@@ -29,3 +29,4 @@ data/
 *.onnx
 !models/saved/*/model.*
 !models/saved/*/network_*.keras
+!models/saved/*/network_*.weights.h5
