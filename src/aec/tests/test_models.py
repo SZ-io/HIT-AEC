@@ -12,11 +12,15 @@ from generator.dataset import labels_file, logins_file, write_records
 from login_event import LoginLabel
 from models import base, training
 from models.autoencoder import AutoencoderModel, split_last_part
+from models.gaussian_mixture import GaussianMixtureModel
 from models.isolation_forest import IsolationForestModel
+from models.local_outlier_factor import LocalOutlierFactorModel
 
 TINY = {
     IsolationForestModel: {"trees": 10, "logins_per_tree": 32},
     AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2, "networks": 2},
+    LocalOutlierFactorModel: {"neighbors": 10},
+    GaussianMixtureModel: {"components": 2, "n_init": 1},
 }
 BOTH = pytest.mark.parametrize("model_class", TINY)
 
@@ -154,6 +158,16 @@ def test_isolation_forest_ignores_earlier_failed_attempts(trained):
     forest, network = trained[IsolationForestModel], trained[AutoencoderModel]
     assert forest.score(changed) == forest.score(ROWS)
     assert network.score(changed) != network.score(ROWS)  # the Autoencoder still uses them
+
+
+def test_lof_and_gmm_use_all_features_and_cap_on_small_training_sets():
+    assert LocalOutlierFactorModel.ignored == ()
+    assert GaussianMixtureModel.ignored == ()
+    few = ROWS[:3]
+    lof = LocalOutlierFactorModel(neighbors=20).train(few)
+    gmm = GaussianMixtureModel(components=5, n_init=1).train(few)
+    assert len(lof.score(few)) == 3
+    assert len(gmm.score(few)) == 3
 
 
 def test_autoencoder_scaling_ignores_the_early_stopping_logins():

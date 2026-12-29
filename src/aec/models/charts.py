@@ -5,7 +5,13 @@ import matplotlib.pyplot as plt
 from generator.attacks import ATTACK_COUNTS
 
 # Every method keeps its color in all the charts.
-COLORS = {"Isolation Forest": "#257de0", "Autoencoder": "#f47230", "At least two rules": "#00b894"}
+COLORS = {
+    "Isolation Forest": "#257de0",
+    "Autoencoder": "#f47230",
+    "Local Outlier Factor": "#8e44ad",
+    "Gaussian Mixture": "#d63031",
+    "At least two rules": "#00b894",
+}
 OTHER = "#b8b8b8"
 TEXT = "#666666"
 GRID = "#e6e6e6"
