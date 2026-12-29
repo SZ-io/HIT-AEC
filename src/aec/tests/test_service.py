@@ -140,9 +140,12 @@ def test_saved_logins_can_be_read_newest_first(start):
     assert client.get("/logins").json() == answers[::-1]
     assert client.get("/logins?limit=2").json() == answers[:-3:-1]
     assert client.get(f"/logins/{LIVE[1].login_id}").json() == answers[1]
-    assert client.get("/health").json() == {
-        "status": "ok", "models": ["first", "second"], "logins_in_history": 45, "scored_logins": 5,
-    }  # fmt: skip
+    health = client.get("/health").json()
+    assert health["status"] == "ok"
+    assert health["models"] == ["first", "second"]
+    assert health["logins_in_history"] == 45
+    assert health["scored_logins"] == 5
+    assert len(health["attack_types"]) == 5
 
 
 def test_login_without_a_decision_is_not_found(start):

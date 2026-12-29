@@ -159,6 +159,26 @@ The goal is to take login data and correctly classify each login as **normal** o
 ---
 
 <div align="center">
+
+## 🚀 Quick start (one command)
+
+</div>
+
+After setting up Python 3.12 and installing `src/aec/requirements.txt` (see [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+| Step | Windows (PowerShell) | Mac / Linux (Terminal) |
+|---|---|---|
+| 1. Go to the code | `cd src\aec` | `cd src/aec` |
+| 2. Activate environment | `.venv\Scripts\Activate.ps1` | `source .venv/bin/activate` |
+| 3. Start everything | `python -m service.demo` | `python -m service.demo` |
+
+This single command automatically creates the dataset if missing, starts the detection service and SOC dashboard (`http://127.0.0.1:8000`), opens your browser, and streams live simulated logins. Press `Ctrl+C` to stop everything cleanly.
+
+Useful flags: `--seconds 0.5` (faster stream), `--keep-db` (resume from the previous run), `--no-browser`, `--no-attacks`, `--port 8001`.
+
+---
+
+<div align="center">
     
 ## 🗺️ Roadmap
 

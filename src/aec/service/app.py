@@ -20,6 +20,7 @@ from pydantic import BaseModel, ValidationError
 from generator.dataset import DATA_FOLDER, accept_any_folder_name
 from login_event import LoginEvent
 from service.detector import Detector, LoginConflict, LoginNotScorable, dataset_logins, load_models
+from service.simulate import ATTACK_TYPES, UnknownAttackError, simulate_attack
 from service.storage import ScoredLogin, Storage, StorageError, remove_database
 
 DATABASE = DATA_FOLDER / "service.db"  # not committed to GitHub
@@ -43,6 +44,7 @@ class Feed(BaseModel):
 
     counts: dict[str, int]  # {decision: all the logins that got it}
     logins: list[ScoredLogin]  # only the latest, newest first
+    thresholds: dict[str, float]  # {monitor, extra_verification, block}
 
 
 class DashboardFiles(StaticFiles):
@@ -98,9 +100,19 @@ def create_app(detector):
 
     @app.get("/feed")
     def feed(limit: Annotated[int, Query(ge=1, le=1000)] = 100) -> Feed:
-        """What the dashboard shows: a count for each decision, and the latest scored logins."""
+        """What the dashboard shows: a count for each decision, thresholds, and the latest scored logins."""
         counts, logins = detector.feed(limit)
-        return Feed(counts=counts, logins=logins)
+        return Feed(counts=counts, logins=logins, thresholds=detector.decision_thresholds)
+
+    @app.post("/simulate/{attack_type}", status_code=201)
+    def simulate(attack_type: str) -> ScoredLogin:
+        """Run a real simulated attack through the live detection pipeline and return its decision."""
+        try:
+            return simulate_attack(detector, attack_type)
+        except UnknownAttackError as error:
+            raise HTTPException(404, str(error)) from error
+        except LoginConflict as error:
+            raise HTTPException(409, str(error)) from error
 
     @app.get("/health")
     def health():
@@ -110,6 +122,7 @@ def create_app(detector):
             "models": list(detector.thresholds),
             "logins_in_history": logins,
             "scored_logins": scored,
+            "attack_types": list(ATTACK_TYPES),
         }
 
     app.mount("/", DashboardFiles(directory=DASHBOARD, html=True))  # last, so the addresses above come first

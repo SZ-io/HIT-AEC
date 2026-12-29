@@ -2,7 +2,7 @@
 // Login values are always written with textContent, so the browser never reads them as HTML.
 
 const SECONDS_BETWEEN = 1;
-const SECONDS_TO_WAIT = 5; // for an answer of the service
+const SECONDS_TO_WAIT = 5;
 const ROWS = 100;
 
 // How to show each decision of service/decision.py. "style" is a class in dashboard.css.
@@ -12,25 +12,80 @@ const DECISIONS = {
   extra_verification: { label: "Verify", countLabel: "Asked to verify", style: "verify" },
   block: { label: "Block", countLabel: "Blocked", style: "block" },
 };
+const VERBS = {
+  allow: "was allowed",
+  monitor: "is being monitored",
+  extra_verification: "needs verification",
+  block: "was blocked",
+};
+const MODEL_LABELS = {
+  isolation_forest: "Isolation Forest",
+  local_outlier_factor: "Local Outlier Factor",
+  gaussian_mixture: "Gaussian Mixture",
+  autoencoder: "Autoencoder",
+  variational_autoencoder: "Variational AE",
+  compression: "Compression",
+};
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const byId = (id) => document.getElementById(id);
+const state = {
+  connected: false,
+  filter: "all",
+  selectedId: null,
+  logins: [],
+  counts: {},
+  thresholds: { monitor: 0.6, extra_verification: 0.8, block: 0.93 },
+};
 const rows = new Map(); // login ID -> its row in the table
-let connected = false;
+
+function initAttackButtons() {
+  for (const button of document.querySelectorAll(".atk")) {
+    button.addEventListener("click", () => runSimulation(button));
+  }
+}
+
+async function runSimulation(button) {
+  const attackType = button.dataset.attack;
+  button.disabled = true;
+  try {
+    const answer = await fetch(`/simulate/${attackType}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!answer.ok) {
+      throw new Error(`Simulation failed (error ${answer.status}).`);
+    }
+    const scored = await answer.json();
+    state.filter = "all";
+    state.selectedId = scored.login.login_id;
+    await refreshNow();
+  } catch (error) {
+    showConnection("problem", "Simulation error", error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function refreshNow() {
+  const feed = await getFeed();
+  if (!state.connected) clearRows();
+  state.counts = feed.counts;
+  state.logins = feed.logins;
+  if (feed.thresholds) state.thresholds = feed.thresholds;
+  renderAll();
+  showConnection("live", "Live, simulated data");
+  state.connected = true;
+}
 
 async function update() {
   try {
-    const feed = await getFeed();
-    if (!connected) clearRows(); // the service may have started again with other logins
-    showCounts(feed.counts);
-    showLogins(feed.logins, feed.counts);
-    showConnection("live", "Live, simulated data");
-    connected = true;
+    await refreshNow();
   } catch (error) {
     showConnection("problem", "Not connected", error.message);
-    connected = false;
+    state.connected = false;
   }
-  setTimeout(update, SECONDS_BETWEEN * 1000); // also after a problem, so the page reconnects by itself
+  setTimeout(update, SECONDS_BETWEEN * 1000);
 }
 
 async function getFeed() {
@@ -56,43 +111,79 @@ function showConnection(style, text, problem = "") {
   byId("problem").hidden = !problem;
 }
 
-function showCounts(counts) {
-  const total = sum(counts);
-  const items = [count(total, "All logins", "")];
-  for (const [decision, number] of Object.entries(counts)) {
+function renderAll() {
+  showCounts();
+  showLogins();
+  showDetails();
+}
+
+function showCounts() {
+  const total = sum(state.counts);
+  const items = [countButton("all", total, "All", "")];
+  for (const decision of ["block", "extra_verification", "monitor", "allow"]) {
+    const number = state.counts[decision] ?? 0;
     const { countLabel, style } = look(decision);
-    items.push(count(number, countLabel, style));
+    items.push(countButton(decision, number, countLabel, style));
+  }
+  for (const [decision, number] of Object.entries(state.counts)) {
+    if (!DECISIONS[decision]) items.push(countButton(decision, number, decision, "unknown"));
   }
   byId("counts").replaceChildren(...items);
 }
 
-function count(number, label, style) {
-  const item = element("div", `count ${style}`);
+function countButton(key, number, label, style) {
+  const item = element("button", `count ${style}`);
+  item.type = "button";
+  item.setAttribute("aria-pressed", String(state.filter === key));
+  item.addEventListener("click", () => {
+    state.filter = key;
+    renderAll();
+  });
   item.append(element("strong", "", number), element("span", "", label));
   return item;
 }
 
-// Adds only the new rows, so the rest of the table doesn't move or lose its place.
-function showLogins(logins, counts) {
-  const ids = new Set(logins.map((scored) => scored.login.login_id));
+function showLogins() {
+  const shown = state.logins.filter((s) => state.filter === "all" || s.decision === state.filter);
+  const active = DECISIONS[state.filter];
+  setText(byId("feed-title"), active ? `Logins ${active.countLabel.toLowerCase()}` : "All logins");
+
+  if (!state.selectedId && shown.length > 0) {
+    state.selectedId = shown[0].login.login_id;
+  }
+
+  const wanted = new Set(shown.map((scored) => scored.login.login_id));
   for (const [id, row] of rows) {
-    if (!ids.has(id)) {
+    if (!wanted.has(id)) {
       row.remove();
       rows.delete(id);
     }
   }
-  for (const scored of [...logins].reverse()) { // the oldest first, so the newest ends on top
+  for (const scored of [...shown].reverse()) {
     const id = scored.login.login_id;
-    if (!rows.has(id)) {
-      const row = loginRow(scored);
-      if (connected) row.classList.add("new"); // not when the page has just opened
+    let row = rows.get(id);
+    if (!row) {
+      row = loginRow(scored);
+      if (state.connected) row.classList.add("new");
       rows.set(id, row);
       byId("logins").prepend(row);
     }
+    const isSelected = id === state.selectedId;
+    row.classList.toggle("selected", isSelected);
+    const pick = row.querySelector(".row-pick");
+    if (pick) pick.setAttribute("aria-pressed", String(isSelected));
   }
-  byId("empty").hidden = logins.length > 0;
-  byId("limit").hidden = sum(counts) <= logins.length;
-  setText(byId("limit"), `The table shows the latest ${logins.length} logins. The counts include all of them.`);
+
+  byId("empty").hidden = shown.length > 0;
+  setText(
+    byId("empty-text"),
+    state.logins.length === 0
+      ? "No logins yet. They will appear here by themselves."
+      : "No logins with this decision yet."
+  );
+  byId("empty-hint").hidden = state.logins.length > 0;
+  byId("limit").hidden = sum(state.counts) <= state.logins.length;
+  setText(byId("limit"), `The table shows the latest ${state.logins.length} logins. The counts include all of them.`);
 }
 
 function clearRows() {
@@ -100,19 +191,30 @@ function clearRows() {
   byId("logins").replaceChildren();
 }
 
-function loginRow({ login, risk_score, decision }) {
+function loginRow(scored) {
+  const { login, risk_score, decision, network_known } = scored;
   const { label, style } = look(decision);
-  const user = element("th", "user", login.user_id);
-  user.scope = "row";
-  const network = element("td", "network", login.isp);
-  network.append(element("small", "", login.ip_address));
+
+  const userCell = element("th", "user");
+  userCell.scope = "row";
+  const pick = element("button", "row-pick", login.user_id);
+  pick.type = "button";
+  pick.addEventListener("click", () => {
+    state.selectedId = login.login_id;
+    renderAll();
+  });
+  userCell.append(pick);
+
+  const network = element("td", "network", network_known ? "Known" : "New");
+  network.append(element("small", "", `${login.isp} · ${login.ip_address}`));
+
   const answer = element("td", "decision");
   answer.append(element("span", `badge ${style}`, label));
 
   const row = element("tr");
   row.append(
     element("td", "time", localTime(login.timestamp)),
-    user,
+    userCell,
     element("td", "city", login.city),
     element("td", "device", login.device),
     network,
@@ -122,15 +224,85 @@ function loginRow({ login, risk_score, decision }) {
   return row;
 }
 
+function showDetails() {
+  const selected =
+    state.logins.find((s) => s.login.login_id === state.selectedId) ??
+    state.logins.find((s) => state.filter === "all" || s.decision === state.filter) ??
+    state.logins[0];
+
+  if (!selected) {
+    byId("details-empty").hidden = false;
+    byId("details-body").hidden = true;
+    return;
+  }
+
+  byId("details-empty").hidden = true;
+  byId("details-body").hidden = false;
+
+  const { label, style } = look(selected.decision);
+  const verb = VERBS[selected.decision] ?? `got ${label}`;
+  setText(byId("det-title"), `${selected.login.user_id}\u2019s login ${verb}`);
+  setText(
+    byId("det-sub"),
+    `${localTime(selected.login.timestamp)}, ${selected.login.city}, ${selected.login.device.toLowerCase()}`
+  );
+  const scoreEl = byId("det-score");
+  scoreEl.className = `big-score ${style}`;
+  setText(scoreEl, selected.risk_score.toFixed(2));
+
+  // Threshold bar and triangle marker.
+  const t = state.thresholds;
+  const allowW = Math.max(t.monitor * 100, 1);
+  const monW = Math.max((t.extra_verification - t.monitor) * 100, 1);
+  const verW = Math.max((t.block - t.extra_verification) * 100, 1);
+  const blkW = Math.max((1 - t.block) * 100, 1);
+  byId("det-bar").style.gridTemplateColumns = `${allowW}fr ${monW}fr ${verW}fr ${blkW}fr`;
+  byId("det-marker").style.left = `${Math.min(Math.max(selected.risk_score * 100, 0), 100).toFixed(1)}%`;
+
+  // Reason bars.
+  const reasons = selected.reasons ?? [];
+  const reasonNodes = reasons.map((reason) => {
+    const row = element("div", "reason-row");
+    const bg = element("span", "bar-bg");
+    const fill = element("span", `bar-fill ${reason.impact >= 0 ? "bar-raise" : "bar-lower"}`);
+    fill.style.width = `${Math.min(Math.abs(reason.impact), 100)}%`;
+    bg.append(fill);
+    row.append(element("span", "", reason.text), bg);
+    return row;
+  });
+  byId("det-reasons").replaceChildren(...reasonNodes);
+
+  // Per-model normalized scores grid.
+  const modelScores =
+    selected.normalized_scores && Object.keys(selected.normalized_scores).length > 0
+      ? selected.normalized_scores
+      : selected.scores;
+  const modelNodes = Object.entries(modelScores).map(([name, value]) => {
+    const item = element("div", "model-item");
+    item.append(
+      element("span", "model-name", MODEL_LABELS[name] ?? name),
+      element("span", "model-val", Number(value).toFixed(2))
+    );
+    return item;
+  });
+  byId("det-models").replaceChildren(...modelNodes);
+
+  const count = Object.keys(modelScores).length;
+  const ruleText = selected.safety_rule_triggered
+    ? `Average ${Number(selected.mean_score).toFixed(2)}, raised to ${selected.risk_score.toFixed(2)} because two model families were above 0.95.`
+    : `The risk score is the average of the ${count} models.`;
+  setText(byId("det-rule"), ruleText);
+
+  setText(byId("det-mitre"), selected.mitre_attack ?? "No technique matched");
+}
+
 // "2026-05-12T09:30:00+03:00" -> "12 May 09:30". This is the time in the city of the login.
-// A Date object would change it to the time zone of this computer.
 function localTime(timestamp) {
   const [date, time] = timestamp.split("T");
   const [, month, day] = date.split("-");
   return `${day} ${MONTHS[month - 1]} ${time.slice(0, 5)}`;
 }
 
-// A decision that this page doesn't know is still shown, with its own name.
 function look(decision) {
   return DECISIONS[decision] ?? { label: decision, countLabel: decision, style: "unknown" };
 }
@@ -142,7 +314,6 @@ function element(tag, className = "", text = "") {
   return created;
 }
 
-// Changes the text only if it is different, so a screen reader doesn't repeat it every second.
 function setText(target, text) {
   if (target.textContent !== text) target.textContent = text;
 }
@@ -151,4 +322,5 @@ function sum(counts) {
   return Object.values(counts).reduce((total, number) => total + number, 0);
 }
 
+initAttackButtons();
 update();
