@@ -9,7 +9,7 @@ flagged = scores[0] > model.threshold
 ```
 
 - `base.py` – the shared structure, the check of the features, the rarity and the scaling.
-- `isolation_forest.py` and `autoencoder.py` – the two models.
+- `isolation_forest.py`, `autoencoder.py`, `local_outlier_factor.py` and `gaussian_mixture.py` – the four feature-based models.
 - `training.py` and `charts.py` – what the notebook needs: the data, the comparison of settings, tables and charts.
 - `saved` – the final models.
 
@@ -56,6 +56,11 @@ The number to beat is 40% of attacks caught, from the "at least two rules" score
 |---|---|---|---|---|
 | Isolation Forest | 35.2% | 42.7% | 38.7-46.7% | 38.7% (29 of 75) |
 | Autoencoder | 21.1% | 39.7% | 33.3-48.0% | 41.3% (31 of 75) |
+| Local Outlier Factor | — | 21.3% (deterministic) | — | 21.3% (16 of 75) |
+| Gaussian Mixture | — | 38.4% | (5 seeds, 0 above 40%) | 40.0% (30 of 75) |
+
+- **LOF and GMM (issue #18)** use all 12 features with the shared rarity step and pre-chosen minimal settings (`neighbors=20` with `novelty=True`; `components=5`, `covariance_type="full"`, `reg_covar=1e-4`, `n_init=3`). Neither beats the 40% simple rules on average, and both miss `mimic` completely, **but they complement the earlier models well on `known_network`** (LOF: 6 of 15, GMM: 8 of 15, vs. 0 for the rules) and trigger **0 false alarms on `business_trip`**.
+- Note that `GaussianMixtureModel` can return **negative raw scores** (when density > 1), which Issue #22 (unified 0–1 scale) will handle.
 
 - **The differences from the rules are small.** 40% is 30 of 75 attacks, so the saved models are one attack below and one above.
 - **On 5 extra datasets** (other generator seeds) it is similar: 40.9% for Isolation Forest and 35.4% for the Autoencoder, against 38.9% for the rules. We chose the changes on these datasets, so the 40.9% may be slightly optimistic.

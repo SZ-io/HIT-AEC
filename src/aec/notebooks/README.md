@@ -1,6 +1,7 @@
 Notebooks for training and comparing the models.
 
 - `train_models.ipynb` – trains Isolation Forest and the Autoencoder, compares them with the simple rules, and saves the final models. It is saved with its output, so you can read it without running it.
+- `train_lof_gmm.ipynb` – trains Local Outlier Factor and Gaussian Mixture (issue #18) without overwriting Isolation Forest or the Autoencoder, evaluates them on validation, and saves their artifacts and outputs.
 
 It needs the dataset (`python -m generator.dataset`). To run it from top to bottom, from `src/aec`:
 
