@@ -171,6 +171,8 @@ td, tbody th {
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+tbody tr { cursor: pointer; }
+tbody tr:hover td, tbody tr:hover th { background: var(--button-hover); }
 tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 tbody tr.selected td, tbody tr.selected th { background: var(--selected); }
 

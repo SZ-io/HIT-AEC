@@ -199,10 +199,6 @@ function loginRow(scored) {
   userCell.scope = "row";
   const pick = element("button", "row-pick", login.user_id);
   pick.type = "button";
-  pick.addEventListener("click", () => {
-    state.selectedId = login.login_id;
-    renderAll();
-  });
   userCell.append(pick);
 
   const network = element("td", "network", network_known ? "Known" : "New");
@@ -212,6 +208,10 @@ function loginRow(scored) {
   answer.append(element("span", `badge ${style}`, label));
 
   const row = element("tr");
+  row.addEventListener("click", () => {
+    state.selectedId = login.login_id;
+    renderAll();
+  });
   row.append(
     element("td", "time", localTime(login.timestamp)),
     userCell,
