@@ -166,15 +166,31 @@ The goal is to take login data and correctly classify each login as **normal** o
 
 After setting up Python 3.12 and installing `src/aec/requirements.txt` (see [CONTRIBUTING.md](CONTRIBUTING.md)):
 
-| Step | Windows (PowerShell) | Mac / Linux (Terminal) |
-|---|---|---|
-| 1. Go to the code | `cd src\aec` | `cd src/aec` |
-| 2. Activate environment | `.venv\Scripts\Activate.ps1` | `source .venv/bin/activate` |
-| 3. Start everything | `python -m service.demo` | `python -m service.demo` |
+**Windows (PowerShell):**
+
+```powershell
+cd src\aec
+.venv\Scripts\Activate.ps1
+python -m service.demo
+```
+
+**Mac / Linux (Terminal):**
+
+```bash
+cd src/aec
+source .venv/bin/activate
+python -m service.demo
+```
 
 This single command automatically creates the dataset if missing, starts the detection service and SOC dashboard (`http://127.0.0.1:8000`), opens your browser, and streams live simulated logins. Press `Ctrl+C` to stop everything cleanly.
 
-Useful flags: `--seconds 0.5` (faster stream), `--keep-db` (resume from the previous run), `--no-browser`, `--no-attacks`, `--port 8001`.
+Useful flags:
+
+```bash
+python -m service.demo --seconds 0.5 --port 8001   # faster stream on a custom port
+python -m service.demo --keep-db --no-browser      # resume previous DB without opening a browser
+python -m service.demo --no-attacks                # stream normal logins only
+```
 
 In the live dashboard you can:
 - Click any of the **5 attack simulation buttons** (`Password guessing`, `Mimic`, `Known network`, `Impossible travel`, `Slow attack`) — each calls `POST /simulate/{attack_type}` and runs a real simulated login through all 6 models.
@@ -189,13 +205,35 @@ In the live dashboard you can:
 
 </div>
 
-All 6 trained models are already saved and committed in `src/aec/models/saved/`, so running the demo does **not** require re-training. To reproduce training from `src/aec` (with `.venv` active and the dataset generated via `python -m generator.dataset`):
+All 6 trained models are already saved and committed in `src/aec/models/saved/`, so running the demo does **not** require re-training. To reproduce training from `src/aec` (with `.venv` active), create the dataset once first:
 
-| Notebook | Command (from `src/aec`) | Models Trained & Outputs Produced |
-|---|---|---|
-| `notebooks/train_models.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb` | Trains **Isolation Forest** (`models/saved/isolation_forest/`) and **Autoencoder** (5 networks, `models/saved/autoencoder/`); saves `evaluation/results/isolation_forest_validation.json`, `autoencoder_validation.json`, and updates `models/saved/example_scores.json`. |
-| `notebooks/train_lof_gmm.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_lof_gmm.ipynb` | Trains **Local Outlier Factor** (`models/saved/local_outlier_factor/`) and **Gaussian Mixture** (`models/saved/gaussian_mixture/`) without overwriting IF/AE; saves `local_outlier_factor_validation.json`, `gaussian_mixture_validation.json`, and appends to `example_scores.json`. |
-| `notebooks/train_vae_compression.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_vae_compression.ipynb` | Trains **Variational Autoencoder** (5 seeded networks, CPU-only, `models/saved/variational_autoencoder/`) and **Compression Model** (raw-login `zlib` corpus, `0.0627 ms/login`, `models/saved/compression/`); saves `variational_autoencoder_validation.json`, `compression_validation.json`, and appends to `example_scores.json`. |
+```bash
+python -m generator.dataset
+```
+
+**1. Isolation Forest & Autoencoder (`notebooks/train_models.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb
+```
+
+Trains **Isolation Forest** (`models/saved/isolation_forest/`) and **Autoencoder** (5 networks, `models/saved/autoencoder/`), saves `evaluation/results/isolation_forest_validation.json` and `autoencoder_validation.json`, and updates `models/saved/example_scores.json`.
+
+**2. Local Outlier Factor & Gaussian Mixture (`notebooks/train_lof_gmm.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_lof_gmm.ipynb
+```
+
+Trains **Local Outlier Factor** (`models/saved/local_outlier_factor/`) and **Gaussian Mixture** (`models/saved/gaussian_mixture/`) without overwriting IF/AE, saves `evaluation/results/local_outlier_factor_validation.json` and `gaussian_mixture_validation.json`, and appends to `models/saved/example_scores.json`.
+
+**3. Variational Autoencoder & Compression (`notebooks/train_vae_compression.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_vae_compression.ipynb
+```
+
+Trains **Variational Autoencoder** (5 seeded networks, CPU-only, `models/saved/variational_autoencoder/`) and **Compression Model** (raw-login `zlib` corpus, `0.0627 ms/login`, `models/saved/compression/`), saves `evaluation/results/variational_autoencoder_validation.json` and `compression_validation.json`, and appends to `models/saved/example_scores.json`.
 
 ---
 
@@ -207,13 +245,23 @@ All 6 trained models are already saved and committed in `src/aec/models/saved/`,
 
 From `src/aec` with `.venv` active:
 
-| Command | What It Does & Outputs |
-|---|---|
-| `python -m evaluation.combine_eval` | Fits the unified 0–1 eCDF calibrator on harmless `validation` logins (`models/saved/calibration.json`), compares combination strategies (`average`, `max`, `safety_rule`, `safety_with_rules`), and tunes the 4 decision thresholds (`models/saved/decision_thresholds.json`: `monitor=0.90`, `extra_verification=0.95`, `block=0.9941` — allowing **93.5%** of harmless validation logins with only **0.5%** blocked). |
-| `python -m evaluation.compare_models` | Prints and saves `evaluation/results/model_comparison_validation.json` with the full 6-model × 5-attack-type validation table, Compression speed (`0.0627 ms/login`), and uniquely caught attacks (`Autoencoder`: 1 `mimic`; `Gaussian Mixture`: 2 `known_network`, 1 `password_guessing`; `Variational AE`: 2 `slow_attack`; union = **42/75**). |
-| `python -m ruff check .` | Runs the code style check. |
-| `python -m pytest -n auto` | Runs unit and end-to-end tests in parallel (including `tests/test_e2e.py` for all 5 attack types). |
-| `python -m tests.check_full_run` | Runs the full real command pipeline from dataset generation to live service and dashboard verification. |
+**Calibration & Model Comparison:**
+
+```bash
+python -m evaluation.combine_eval      # fits 0-1 calibration, compares strategies, tunes 4 thresholds
+python -m evaluation.compare_models    # prints & saves 6-model x 5-attack-type table + unique catches
+```
+
+- `combine_eval` saves `models/saved/calibration.json` (harmless `validation` eCDF), compares `average`, `max`, `safety_rule`, and `safety_with_rules`, and tunes `models/saved/decision_thresholds.json` (`monitor=0.90`, `extra_verification=0.95`, `block=0.9941` — allowing **93.5%** of harmless validation logins with only **0.5%** blocked).
+- `compare_models` saves `evaluation/results/model_comparison_validation.json`, reports Compression speed (`0.0627 ms/login`), and lists uniquely caught attacks (`Autoencoder`: 1 `mimic`; `Gaussian Mixture`: 2 `known_network`, 1 `password_guessing`; `Variational AE`: 2 `slow_attack`; union = **42/75**).
+
+**Style, Tests & Full-Run Verification:**
+
+```bash
+python -m ruff check .                 # code style check
+python -m pytest -n auto               # unit & end-to-end tests (includes tests/test_e2e.py)
+python -m tests.check_full_run         # full pipeline: dataset -> live service -> dashboard check
+```
 
 ### Validation Summary (≤1% false alarms — `test` split untouched for Milestone 7)
 
