@@ -176,6 +176,61 @@ This single command automatically creates the dataset if missing, starts the det
 
 Useful flags: `--seconds 0.5` (faster stream), `--keep-db` (resume from the previous run), `--no-browser`, `--no-attacks`, `--port 8001`.
 
+In the live dashboard you can:
+- Click any of the **5 attack simulation buttons** (`Password guessing`, `Mimic`, `Known network`, `Impossible travel`, `Slow attack`) — each calls `POST /simulate/{attack_type}` and runs a real simulated login through all 6 models.
+- Click the decision count cards (**All**, **Blocked**, **Asked to verify**, **Monitored**, **Allowed**) to filter the live table.
+- Click any login row to inspect the **Alert details** panel: 0–1 calibrated risk score, threshold bar, plain-English reasons (blue raised risk, green lowered it), per-model scores across all 6 models, safety rule note when triggered, `Known`/`New` network status, and MITRE ATT&CK tag.
+
+---
+
+<div align="center">
+
+## 📓 Notebooks, Models & Outputs
+
+</div>
+
+All 6 trained models are already saved and committed in `src/aec/models/saved/`, so running the demo does **not** require re-training. To reproduce training from `src/aec` (with `.venv` active and the dataset generated via `python -m generator.dataset`):
+
+| Notebook | Command (from `src/aec`) | Models Trained & Outputs Produced |
+|---|---|---|
+| `notebooks/train_models.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb` | Trains **Isolation Forest** (`models/saved/isolation_forest/`) and **Autoencoder** (5 networks, `models/saved/autoencoder/`); saves `evaluation/results/isolation_forest_validation.json`, `autoencoder_validation.json`, and updates `models/saved/example_scores.json`. |
+| `notebooks/train_lof_gmm.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_lof_gmm.ipynb` | Trains **Local Outlier Factor** (`models/saved/local_outlier_factor/`) and **Gaussian Mixture** (`models/saved/gaussian_mixture/`) without overwriting IF/AE; saves `local_outlier_factor_validation.json`, `gaussian_mixture_validation.json`, and appends to `example_scores.json`. |
+| `notebooks/train_vae_compression.ipynb` | `python -m nbconvert --to notebook --execute --inplace notebooks/train_vae_compression.ipynb` | Trains **Variational Autoencoder** (5 seeded networks, CPU-only, `models/saved/variational_autoencoder/`) and **Compression Model** (raw-login `zlib` corpus, `0.0627 ms/login`, `models/saved/compression/`); saves `variational_autoencoder_validation.json`, `compression_validation.json`, and appends to `example_scores.json`. |
+
+---
+
+<div align="center">
+
+## 📊 Calibration, Model Comparison & Verification Commands
+
+</div>
+
+From `src/aec` with `.venv` active:
+
+| Command | What It Does & Outputs |
+|---|---|
+| `python -m evaluation.combine_eval` | Fits the unified 0–1 eCDF calibrator on harmless `validation` logins (`models/saved/calibration.json`), compares combination strategies (`average`, `max`, `safety_rule`, `safety_with_rules`), and tunes the 4 decision thresholds (`models/saved/decision_thresholds.json`: `monitor=0.90`, `extra_verification=0.95`, `block=0.9941` — allowing **93.5%** of harmless validation logins with only **0.5%** blocked). |
+| `python -m evaluation.compare_models` | Prints and saves `evaluation/results/model_comparison_validation.json` with the full 6-model × 5-attack-type validation table, Compression speed (`0.0627 ms/login`), and uniquely caught attacks (`Autoencoder`: 1 `mimic`; `Gaussian Mixture`: 2 `known_network`, 1 `password_guessing`; `Variational AE`: 2 `slow_attack`; union = **42/75**). |
+| `python -m ruff check .` | Runs the code style check. |
+| `python -m pytest -n auto` | Runs unit and end-to-end tests in parallel (including `tests/test_e2e.py` for all 5 attack types). |
+| `python -m tests.check_full_run` | Runs the full real command pipeline from dataset generation to live service and dashboard verification. |
+
+### Validation Summary (≤1% false alarms — `test` split untouched for Milestone 7)
+
+| Model / Strategy | Total Caught (of 75) | False Alarms | ROC AUC | `impossible_travel` | `password_guessing` | `mimic` | `known_network` | `slow_attack` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 38.7% (29) | 0.98% | 0.945 | 15/15 | 10/15 | 0/15 | 4/15 | 0/15 |
+| Local Outlier Factor | 21.3% (16) | 0.98% | 0.867 | 2/15 | 7/15 | 0/15 | 6/15 | 1/15 |
+| Gaussian Mixture | 40.0% (30) | 0.98% | 0.917 | 10/15 | 10/15 | 0/15 | 8/15 | 2/15 |
+| Autoencoder | 41.3% (31) | 0.98% | 0.905 | 15/15 | 9/15 | 3/15 | 3/15 | 1/15 |
+| Variational AE | 36.0% (27) | 0.98% | 0.913 | 14/15 | 8/15 | 2/15 | 0/15 | 3/15 |
+| Compression (`zlib`, raw logins) | 8.0% (6) | 0.88% | 0.825 | 4/15 | 2/15 | 0/15 | 0/15 | 0/15 |
+| At least two rules | 40.0% (30) | 0.39% | 0.698 | 15/15 | 13/15 | 2/15 | 0/15 | 0/15 |
+| Combined (average, 6 models) | 45.3% (34) | 0.98% | 0.942 | — | — | — | — | — |
+| Combined (safety rule, 6 models) | 40.0% (30) | 0.98% | 0.939 | 15/15 | 9/15 | 0/15 | 3/15 | 3/15 |
+
+*(With 3 model families and max-per-family scoring, the safety rule triggered on 51/75 attacks and 63/1,021 harmless logins on validation; `combined_max` caught 36.0% (27/75) and `combined_safety_with_rules` caught 40.0% (30/75, AUC 0.942).)*
+
 ---
 
 <div align="center">
@@ -184,12 +239,12 @@ Useful flags: `--seconds 0.5` (faster stream), `--keep-db` (resume from the prev
 
 </div>
 
-- [ ] Realistic data with multiple users, varied attacks and benign anomalies
-- [ ] Behavioural feature engineering
-- [ ] Multi-family detection models
-- [ ] Score calibration, ensemble and tiered decisions
-- [ ] Explanations and MITRE ATT&CK tagging
-- [ ] Detection service and live dashboard
+- [x] Realistic data with multiple users, varied attacks and benign anomalies
+- [x] Behavioural feature engineering
+- [x] Multi-family detection models
+- [x] Score calibration, ensemble and tiered decisions
+- [x] Explanations and MITRE ATT&CK tagging
+- [x] Detection service and live dashboard
 - [ ] Full evaluation, report and demo
 
 ---
