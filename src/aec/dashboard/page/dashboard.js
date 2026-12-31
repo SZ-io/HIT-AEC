@@ -289,7 +289,7 @@ function showDetails() {
 
   const count = Object.keys(modelScores).length;
   const ruleText = selected.safety_rule_triggered
-    ? `Average ${Number(selected.mean_score).toFixed(2)}, raised to ${selected.risk_score.toFixed(2)} because two model families were above 0.95.`
+    ? `Average ${Number(selected.mean_score).toFixed(2)}, raised to ${selected.risk_score.toFixed(2)} because two model families were above 0.99.`
     : `The risk score is the average of the ${count} models.`;
   setText(byId("det-rule"), ruleText);
 

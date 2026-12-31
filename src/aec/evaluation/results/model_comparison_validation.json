@@ -8,7 +8,7 @@
     "variational_autoencoder",
     "compression"
   ],
-  "compression_ms_per_login": 0.0627,
+  "compression_ms_per_login": 0.0787,
   "union_attacks_caught": 42,
   "total_attacks": 75,
   "unique_catches": [
@@ -545,12 +545,12 @@
       "name": "combined_safety_rule",
       "part": "validation",
       "false_alarm_limit_percent": 1,
-      "threshold": 0.98728,
-      "roc_auc": 0.9388,
+      "threshold": 0.965427,
+      "roc_auc": 0.9399,
       "attacks_caught": {
-        "flagged": 30,
+        "flagged": 32,
         "total": 75,
-        "percent": 40.0
+        "percent": 42.67
       },
       "false_alarms": {
         "flagged": 10,
@@ -569,14 +569,14 @@
           "percent": 60.0
         },
         "mimic": {
-          "flagged": 0,
+          "flagged": 1,
           "total": 15,
-          "percent": 0.0
+          "percent": 6.67
         },
         "known_network": {
-          "flagged": 3,
+          "flagged": 4,
           "total": 15,
-          "percent": 20.0
+          "percent": 26.67
         },
         "slow_attack": {
           "flagged": 3,

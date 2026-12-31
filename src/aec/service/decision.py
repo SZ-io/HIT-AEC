@@ -1,7 +1,8 @@
 """Combines normalized 0-1 model scores into one risk score and one of four decision levels.
 
-Safety rule: if at least two distinct model families are both above SAFETY_THRESHOLD (0.95),
-the combined risk score is raised to at least the second-highest family score (strictly > 0.95).
+Safety rule: if at least two distinct model families are both above SAFETY_THRESHOLD (0.99, matching
+the 1% per-family tail operating point), the combined risk score is raised to at least the
+second-highest family score (strictly > 0.99).
 """
 
 import json
@@ -12,7 +13,7 @@ from generator.dataset import write_text
 from models.base import SAVED_FOLDER, SCORE_DIGITS
 
 DECISIONS = ["allow", "monitor", "extra_verification", "block"]
-SAFETY_THRESHOLD = 0.95
+SAFETY_THRESHOLD = 0.99
 THRESHOLDS_FILE = SAVED_FOLDER / "decision_thresholds.json"
 
 DEFAULT_THRESHOLDS = {

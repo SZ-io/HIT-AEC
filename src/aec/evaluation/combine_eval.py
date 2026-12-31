@@ -18,6 +18,7 @@ from models.training import quiet_evaluate
 from service.decision import (
     DECISIONS,
     MODEL_FAMILIES,
+    SAFETY_THRESHOLD,
     THRESHOLDS_FILE,
     classify,
     combine_scores,
@@ -162,7 +163,7 @@ def main():
         ])
     print_table(["Strategy", "Attacks caught", "False alarms", "ROC AUC"], rows)
     print(
-        f"Safety rule (>0.95 in 2+ families) triggered on "
+        f"Safety rule (>{SAFETY_THRESHOLD} in 2+ families) triggered on "
         f"{safety_triggers['attacks']}/75 attacks and {safety_triggers['harmless']}/1021 harmless logins.\n"
     )
 

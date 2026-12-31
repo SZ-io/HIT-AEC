@@ -6,7 +6,7 @@ A student project that scores every login and finds account takeovers. `README.m
 
 - **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check), M3 (first working version), M4 (all 6 models across 3 families + validation comparison table, #18-#21), M5 (unified 0-1 calibration, combination + safety rule, 4 decision levels, plain-English explanations & MITRE ATT&CK mapping, #22-#25), and M6 (clickable decision filters, alert details panel with threshold bar & model grid, live attack simulation buttons, one-command cross-platform demo launcher, and end-to-end tests, #26-#30).
 - **Next:** M7, final evaluation on `test`, ablations, report, and presentation (#31-#36).
-- **Good to know:** `test` remains completely untouched until #31. On `validation` (≤1% FAR), `combined_average` over the 6 models catches **45.3% (34/75, AUC 0.942)** vs. 40.0% rules; `combined_safety_rule` catches **40.0% (30/75, AUC 0.939)** because max-per-family triggers more often with 3 families (51/75 attacks, 63/1021 harmless). Start everything with `python -m service.demo`.
+- **Good to know:** `test` remains completely untouched until #31. On `validation` (≤1% FAR), `combined_average` over the 6 models catches **45.3% (34/75, AUC 0.942)** vs. 40.0% rules; `combined_safety_rule` (`SAFETY_THRESHOLD = 0.99`, matching the 1% per-family tail) catches **42.7% (32/75, AUC 0.940)**, triggering on 28/75 attacks and 10/1021 harmless logins. Start everything with `python -m service.demo`.
 
 The open issues and milestones on GitHub are the full plan.
 

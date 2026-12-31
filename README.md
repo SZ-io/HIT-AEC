@@ -267,14 +267,14 @@ All 5 feature-based models share `models/base.py`'s **rarity transform** (`-log(
 ### 3. Unified 0–1 Calibration, Safety Rule & Four Decision Levels
 
 - **0–1 Calibration (eCDF):** Each model's raw score (including negative GMM scores) is mapped to `0–1` using the empirical CDF of **harmless `validation` logins only**. A score of `0.95` means the login is more unusual than 95% of harmless validation logins. Values above the highest harmless score rise smoothly toward `1.0` to avoid flat ties.
-- **Safety rule:** The combined risk score starts as the average of all 6 normalized scores. If **at least two different model families** each have a model strictly above `0.95`, the risk score is raised to at least the second-highest family score (`> 0.95`) so a strong multi-family signal isn't averaged away.
+- **Safety rule:** The combined risk score starts as the average of all 6 normalized scores. If **at least two different model families** each have a model strictly above `0.99` (aligning with the 1% per-family tail operating point), the risk score is raised to at least the second-highest family score (`> 0.99`) so a strong multi-family signal isn't averaged away.
 - **Four decision levels** (tuned on harmless `validation` logins):
 
 | Risk Score | Decision | Purpose |
 |---|---|---|
-| `< 0.90` | **Allow** | Allowed silently (`93.5%` of harmless validation logins) |
-| `0.90 – 0.95` | **Monitor** | Allowed silently and logged for review |
-| `0.95 – 0.9941` | **Verify** | Extra verification required (`extra_verification`) |
+| `< 0.8651` | **Allow** | Allowed silently (`94.9%` of harmless validation logins) |
+| `0.8651 – 0.95` | **Monitor** | Allowed silently and logged for review (`3.7%` of harmless) |
+| `0.95 – 0.9941` | **Verify** | Extra verification required (`0.9%` of harmless) |
 | `>= 0.9941` | **Block** | Blocked with an alert (`0.5%` of harmless validation logins) |
 
 ### 4. Label-Free Explanations & MITRE ATT&CK Mapping
@@ -303,7 +303,7 @@ python -m evaluation.combine_eval      # fits 0-1 calibration, compares strategi
 python -m evaluation.compare_models    # prints & saves 6-model x 5-attack-type table + unique catches
 ```
 
-- `combine_eval` saves `models/saved/calibration.json` (harmless `validation` eCDF), compares `average`, `max`, `safety_rule`, and `safety_with_rules`, and tunes `models/saved/decision_thresholds.json` (`monitor=0.90`, `extra_verification=0.95`, `block=0.9941` — allowing **93.5%** of harmless validation logins with only **0.5%** blocked).
+- `combine_eval` saves `models/saved/calibration.json` (harmless `validation` eCDF), compares `average`, `max`, `safety_rule`, and `safety_with_rules`, and tunes `models/saved/decision_thresholds.json` (`monitor=0.8651`, `extra_verification=0.95`, `block=0.9941` — allowing **94.9%** of harmless validation logins with **0.9%** asked to verify and only **0.5%** blocked).
 - `compare_models` saves `evaluation/results/model_comparison_validation.json`, reports Compression speed (`0.0627 ms/login`), and lists uniquely caught attacks (`Autoencoder`: 1 `mimic`; `Gaussian Mixture`: 2 `known_network`, 1 `password_guessing`; `Variational AE`: 2 `slow_attack`; union = **42/75**).
 
 **Style, Tests & Full-Run Verification:**
@@ -325,10 +325,10 @@ python -m tests.check_full_run         # full pipeline: dataset -> live service 
 | Variational AE | 36.0% (27) | 0.98% | 0.913 | 14/15 | 8/15 | 2/15 | 0/15 | 3/15 |
 | Compression (`zlib`, raw logins) | 8.0% (6) | 0.88% | 0.825 | 4/15 | 2/15 | 0/15 | 0/15 | 0/15 |
 | At least two rules | 40.0% (30) | 0.39% | 0.698 | 15/15 | 13/15 | 2/15 | 0/15 | 0/15 |
-| Combined (average, 6 models) | 45.3% (34) | 0.98% | 0.942 | — | — | — | — | — |
-| Combined (safety rule, 6 models) | 40.0% (30) | 0.98% | 0.939 | 15/15 | 9/15 | 0/15 | 3/15 | 3/15 |
+| Combined (average, 6 models) | 45.3% (34) | 0.98% | 0.942 | 15/15 | 10/15 | 1/15 | 4/15 | 4/15 |
+| Combined (safety rule, 6 models) | 42.7% (32) | 0.98% | 0.940 | 15/15 | 9/15 | 1/15 | 4/15 | 3/15 |
 
-*(With 3 model families and max-per-family scoring, the safety rule triggered on 51/75 attacks and 63/1,021 harmless logins on validation; `combined_max` caught 36.0% (27/75) and `combined_safety_with_rules` caught 40.0% (30/75, AUC 0.942).)*
+*(With `SAFETY_THRESHOLD = 0.99`, the safety rule triggered on 28/75 attacks and 10/1,021 harmless logins on validation; `combined_max` caught 36.0% (27/75) and `combined_safety_with_rules` caught 40.0% (30/75, AUC 0.943).)*
 
 ---
 

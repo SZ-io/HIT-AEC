@@ -109,13 +109,13 @@ def test_decision_levels_and_safety_rule(first, second, expected_decision, expec
     assert 0 <= result.risk_score <= 1
 
 
-def test_safety_rule_raises_when_two_families_exceed_095():
+def test_safety_rule_raises_when_two_families_exceed_099():
     risk_score, mean_score, triggered = combine_scores(
-        {"isolation_forest": 0.97, "local_outlier_factor": 0.50, "autoencoder": 0.96, "compression": 0.20}
+        {"isolation_forest": 0.996, "local_outlier_factor": 0.50, "autoencoder": 0.992, "compression": 0.20}
     )
     assert triggered is True
-    assert mean_score == pytest.approx((0.97 + 0.50 + 0.96 + 0.20) / 4, abs=1e-6)
-    assert risk_score == pytest.approx(0.96, abs=1e-6)
+    assert mean_score == pytest.approx((0.996 + 0.50 + 0.992 + 0.20) / 4, abs=1e-6)
+    assert risk_score == pytest.approx(0.992, abs=1e-6)
 
 
 def test_real_models_have_positive_thresholds_and_finite_scores(real_models):

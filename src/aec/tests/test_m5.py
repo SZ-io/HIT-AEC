@@ -41,17 +41,17 @@ def test_calibrator_rejects_non_finite_scores():
 def test_safety_rule_requires_two_different_families():
     # Both isolation_forest and gaussian_mixture are in the "classical" family -> safety rule does NOT trigger.
     risk, mean, triggered = combine_scores(
-        {"isolation_forest": 0.99, "gaussian_mixture": 0.98, "autoencoder": 0.20, "compression": 0.20}
+        {"isolation_forest": 0.998, "gaussian_mixture": 0.995, "autoencoder": 0.20, "compression": 0.20}
     )
     assert triggered is False
     assert risk == mean
 
-    # One classical + one neural > 0.95 -> safety rule DOES trigger!
+    # One classical + one neural > 0.99 -> safety rule DOES trigger!
     risk2, mean2, triggered2 = combine_scores(
-        {"isolation_forest": 0.99, "gaussian_mixture": 0.20, "autoencoder": 0.97, "compression": 0.20}
+        {"isolation_forest": 0.998, "gaussian_mixture": 0.20, "autoencoder": 0.992, "compression": 0.20}
     )
     assert triggered2 is True
-    assert risk2 == pytest.approx(0.97, abs=1e-6)
+    assert risk2 == pytest.approx(0.992, abs=1e-6)
     assert risk2 > mean2
 
 
