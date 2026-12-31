@@ -4,9 +4,9 @@ A student project that scores every login and finds account takeovers. `README.m
 
 ## Status
 
-- **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check) and M3 (first working version: features, evaluation, the first two models, the service and the basic dashboard). A simulated login now goes from the generator to the dashboard, with a score and a decision.
-- **Next:** M4, more models (#18-#21).
-- **Good to know:** after improving them (#58), both models are about as good as the simple rules, but not clearly better. The decision in `service/decision.py` is temporary until M5, and it never blocks. The filter, details panel and attack buttons of the dashboard come in M6 (#26-#28).
+- **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check), M3 (first working version), M4 (all 6 models across 3 families + validation comparison table, #18-#21), M5 (unified 0-1 calibration, combination + safety rule, 4 decision levels, plain-English explanations & MITRE ATT&CK mapping, #22-#25), and M6 (clickable decision filters, alert details panel with threshold bar & model grid, live attack simulation buttons, one-command cross-platform demo launcher, and end-to-end tests, #26-#30).
+- **Next:** M7, final evaluation on `test`, ablations, report, and presentation (#31-#36).
+- **Good to know:** `test` remains completely untouched until #31. On `validation` (≤1% FAR), `combined_average` over the 6 models catches **45.3% (34/75, AUC 0.942)** vs. 40.0% rules; `combined_safety_rule` (`SAFETY_THRESHOLD = 0.99`, matching the 1% per-family tail) catches **42.7% (32/75, AUC 0.940)**, triggering on 28/75 attacks and 10/1021 harmless logins. Start everything with `python -m service.demo`.
 
 The open issues and milestones on GitHub are the full plan.
 
@@ -36,8 +36,11 @@ python -m generator.data_check       # is the data too easy? It also reads test,
 python -m generator.stream           # print live logins
 python -m features.feature_report    # the features on validation
 python -m evaluation.simple_scores   # the simple scores our models must beat, on validation
+python -m service.demo                # one-command start: dataset check, service, dashboard, browser, live logins
 python -m service.app --fresh        # the service and the dashboard, with a new service database
 python -m service.send_logins --attacks  # send live logins to the service, from a second terminal
+python -m evaluation.combine_eval    # fit 0-1 calibration, compare combination strategies, tune 4 decision levels
+python -m evaluation.compare_models  # compare all 6 models x attack types and unique catches on validation
 python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb  # train. It replaces the saved models.
 ```
 

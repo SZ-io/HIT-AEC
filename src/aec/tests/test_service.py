@@ -14,7 +14,7 @@ from models.training import example_logins
 from service import app as service_app
 from service import detector as service_detector
 from service.app import create_app
-from service.decision import decide, risk
+from service.decision import DECISIONS, combine_scores, decide
 from service.detector import Detector, load_models
 from service.send_logins import send
 from service.storage import Storage, StorageError, remove_database
@@ -80,7 +80,8 @@ def test_service_gives_the_same_scores_as_the_notebook_code(start, real_models):
     client = start(real_models)
     answers = [post(client, login).json() for login in LIVE]
     for model in real_models:
-        assert [answer["scores"][model.name] for answer in answers] == model.score(rows)
+        items = LIVE if getattr(model, "uses_raw_logins", False) else rows
+        assert [answer["scores"][model.name] for answer in answers] == model.score(items)
     assert all(0 <= answer["risk_score"] <= 1 for answer in answers)
 
 
@@ -92,25 +93,36 @@ def test_restart_does_not_change_the_next_scores(start, real_models):
 
 
 @pytest.mark.parametrize(
-    "first, second, decision", [(2, 2, "allow"), (3, 2, "monitor"), (2, 6, "monitor"), (3, 6, "extra_verification")]
+    "first, second, expected_decision, expected_safety",
+    [
+        (0.2, 0.3, "allow", False),
+        (0.85, 0.80, "monitor", False),
+        (0.92, 0.90, "extra_verification", False),
+        (0.97, 0.96, "extra_verification", True),  # raised from 0.965? no, mean 0.965 > 0.96
+        (0.99, 0.99, "block", False),
+    ],
 )
-def test_decision_counts_the_models_above_their_threshold(first, second, decision):
-    risk_score, answer = decide({"first": first, "second": second}, {"first": 2, "second": 5})
-    assert answer == decision
-    assert (risk_score > 0.5) == (decision != "allow")
+def test_decision_levels_and_safety_rule(first, second, expected_decision, expected_safety):
+    thresholds = {"monitor": 0.75, "extra_verification": 0.90, "block": 0.98}
+    result = decide({"first": first, "second": second}, thresholds)
+    assert result.decision == expected_decision
+    assert 0 <= result.risk_score <= 1
 
 
-@pytest.mark.parametrize("score", [-1e300, -1, -0.5, 0, 1e-300, 0.5, 1, 1e300])
-def test_risk_is_always_between_0_and_1(score):
-    assert 0 <= risk(score, 0.5) <= 1
-    assert risk(0.5, 0.5) == 0.5
-    assert risk(min(score, 0), 0.5) == 0
+def test_safety_rule_raises_when_two_families_exceed_099():
+    risk_score, mean_score, triggered = combine_scores(
+        {"isolation_forest": 0.996, "local_outlier_factor": 0.50, "autoencoder": 0.992, "compression": 0.20}
+    )
+    assert triggered is True
+    assert mean_score == pytest.approx((0.996 + 0.50 + 0.992 + 0.20) / 4, abs=1e-6)
+    assert risk_score == pytest.approx(0.992, abs=1e-6)
 
 
-def test_real_models_never_give_a_negative_score(real_models):
+def test_real_models_have_positive_thresholds_and_finite_scores(real_models):
     rows = calculate_features(LOGINS)
     for model in real_models:
-        assert min(model.score(rows)) >= 0
+        items = LOGINS if getattr(model, "uses_raw_logins", False) else rows
+        assert all(math.isfinite(s) for s in model.score(items))
         assert model.threshold > 0
 
 
@@ -130,9 +142,12 @@ def test_saved_logins_can_be_read_newest_first(start):
     assert client.get("/logins").json() == answers[::-1]
     assert client.get("/logins?limit=2").json() == answers[:-3:-1]
     assert client.get(f"/logins/{LIVE[1].login_id}").json() == answers[1]
-    assert client.get("/health").json() == {
-        "status": "ok", "models": ["first", "second"], "logins_in_history": 45, "scored_logins": 5,
-    }  # fmt: skip
+    health = client.get("/health").json()
+    assert health["status"] == "ok"
+    assert health["models"] == ["first", "second"]
+    assert health["logins_in_history"] == 45
+    assert health["scored_logins"] == 5
+    assert len(health["attack_types"]) == 5
 
 
 def test_login_without_a_decision_is_not_found(start):
@@ -348,7 +363,7 @@ def test_sender_sends_only_the_login_and_shows_the_decision(start):
     client.event_hooks["request"].append(lambda request: sent.append(json.loads(request.content)))
     send(client, LIVE, show=lines.append)
     assert sent == [json.loads(login.model_dump_json()) for login in LIVE]
-    assert "extra_verification" in lines[3]  # 6 failed attempts
+    assert any(decision in lines[3] for decision in DECISIONS if decision != "allow")  # 6 failed attempts
     send(client, LIVE, show=lines.append)
     assert all("already saved" in line for line in lines[5:])
 

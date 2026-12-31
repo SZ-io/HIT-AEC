@@ -159,17 +159,191 @@ The goal is to take login data and correctly classify each login as **normal** o
 ---
 
 <div align="center">
+
+## 🚀 Quick start (one command)
+
+</div>
+
+After setting up Python 3.12 and installing `src/aec/requirements.txt` (see [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+**Windows (PowerShell):**
+
+```powershell
+cd src\aec
+.venv\Scripts\Activate.ps1
+python -m service.demo
+```
+
+**Mac / Linux (Terminal):**
+
+```bash
+cd src/aec
+source .venv/bin/activate
+python -m service.demo
+```
+
+This single command automatically creates the dataset if missing, starts the detection service and SOC dashboard (`http://127.0.0.1:8000`), opens your browser, and streams live simulated logins. Press `Ctrl+C` to stop everything cleanly.
+
+Useful flags:
+
+```bash
+python -m service.demo --seconds 0.5 --port 8001   # faster stream on a custom port
+python -m service.demo --keep-db --no-browser      # resume previous DB without opening a browser
+python -m service.demo --no-attacks                # stream normal logins only
+```
+
+In the live dashboard you can:
+- Click any of the **5 attack simulation buttons** (`Password guessing`, `Mimic`, `Known network`, `Impossible travel`, `Slow attack`) — each calls `POST /simulate/{attack_type}` and runs a real simulated login through all 6 models.
+- Click the decision count cards (**All**, **Blocked**, **Asked to verify**, **Monitored**, **Allowed**) to filter the live table.
+- Click any login row to inspect the **Alert details** panel: 0–1 calibrated risk score, threshold bar, plain-English reasons (blue raised risk, green lowered it), per-model scores across all 6 models, safety rule note when triggered, `Known`/`New` network status, and MITRE ATT&CK tag.
+
+---
+
+<div align="center">
+
+## 📓 Notebooks, Models & Outputs
+
+</div>
+
+All 6 trained models are already saved and committed in `src/aec/models/saved/`, so running the demo does **not** require re-training. To reproduce training from `src/aec` (with `.venv` active), create the dataset once first:
+
+```bash
+python -m generator.dataset
+```
+
+**1. Isolation Forest & Autoencoder (`notebooks/train_models.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb
+```
+
+Trains **Isolation Forest** (`models/saved/isolation_forest/`) and **Autoencoder** (5 networks, `models/saved/autoencoder/`), saves `evaluation/results/isolation_forest_validation.json` and `autoencoder_validation.json`, and updates `models/saved/example_scores.json`.
+
+**2. Local Outlier Factor & Gaussian Mixture (`notebooks/train_lof_gmm.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_lof_gmm.ipynb
+```
+
+Trains **Local Outlier Factor** (`models/saved/local_outlier_factor/`) and **Gaussian Mixture** (`models/saved/gaussian_mixture/`) without overwriting IF/AE, saves `evaluation/results/local_outlier_factor_validation.json` and `gaussian_mixture_validation.json`, and appends to `models/saved/example_scores.json`.
+
+**3. Variational Autoencoder & Compression (`notebooks/train_vae_compression.ipynb`)**
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/train_vae_compression.ipynb
+```
+
+Trains **Variational Autoencoder** (5 seeded networks, CPU-only, `models/saved/variational_autoencoder/`) and **Compression Model** (raw-login `zlib` corpus, `0.0627 ms/login`, `models/saved/compression/`), saves `evaluation/results/variational_autoencoder_validation.json` and `compression_validation.json`, and appends to `models/saved/example_scores.json`.
+
+---
+
+<div align="center">
+
+## 🧠 How Scoring, Thresholds & MITRE Mapping Work
+
+</div>
+
+### 1. Dataset Split & Unsupervised Rule
+
+The default dataset covers **24 weeks** of simulated logins across **15 users** (including harmless surprises like business trips, new devices, late work, and forgotten passwords):
+
+- **`train`:** `3,104` harmless logins learned by the models (attacks stay in user history as in production, but are never learned).
+- **`validation`:** `1,021` harmless logins + `75` attacks (`15` of each of the 5 types: `impossible_travel`, `password_guessing`, `mimic`, `known_network`, `slow_attack`) — used for all calibration, strategy comparisons, and threshold tuning.
+- **`test`:** `40` attacks per type — kept strictly untouched until the final evaluation (Milestone 7).
+
+### 2. Six Models in Three Families
+
+All 5 feature-based models share `models/base.py`'s **rarity transform** (`-log(max(share, 0.005))`, so rare values stand out) and z-score scaling:
+
+| Family | Model | Key Settings |
+|---|---|---|
+| **Classical** | **Isolation Forest** | 300 trees (`max_samples=256`); omits `failed_24h`/`failed_7d` to avoid post-attack history pollution |
+| **Classical** | **Local Outlier Factor** | `neighbors=20`, `novelty=True`, all 12 features |
+| **Classical** | **Gaussian Mixture** | `components=5`, `full` covariance, `reg_covar=1e-4`, `n_init=3`, all 12 features |
+| **Neural** | **Autoencoder** | `32-8-32`, CPU-only, `float64`, average of 5 seeded networks |
+| **Neural** | **Variational Autoencoder** | `hidden=32`, `latent=6`, `beta=0.01`, CPU-only, `float64`, 5 seeded networks, deterministic `z_mean` at inference |
+| **Compression** | **Compression (`zlib`)** | Operates on raw `LoginEvent` text (no features) vs. each user's last 100 harmless logins (`0.0627 ms/login`) |
+
+### 3. Unified 0–1 Calibration, Safety Rule & Four Decision Levels
+
+- **0–1 Calibration (eCDF):** Each model's raw score (including negative GMM scores) is mapped to `0–1` using the empirical CDF of **harmless `validation` logins only**. A score of `0.95` means the login is more unusual than 95% of harmless validation logins. Values above the highest harmless score rise smoothly toward `1.0` to avoid flat ties.
+- **Safety rule:** The combined risk score starts as the average of all 6 normalized scores. If **at least two different model families** each have a model strictly above `0.99` (aligning with the 1% per-family tail operating point), the risk score is raised to at least the second-highest family score (`> 0.99`) so a strong multi-family signal isn't averaged away.
+- **Four decision levels** (tuned on harmless `validation` logins):
+
+| Risk Score | Decision | Purpose |
+|---|---|---|
+| `< 0.8651` | **Allow** | Allowed silently (`94.9%` of harmless validation logins) |
+| `0.8651 – 0.95` | **Monitor** | Allowed silently and logged for review (`3.7%` of harmless) |
+| `0.95 – 0.9941` | **Verify** | Extra verification required (`0.9%` of harmless) |
+| `>= 0.9941` | **Block** | Blocked with an alert (`0.5%` of harmless validation logins) |
+
+### 4. Label-Free Explanations & MITRE ATT&CK Mapping
+
+Live explanations never see ground-truth attack labels. Plain-English reasons (such as `"New network address"`, `"Rare combination of details"`, `"Known network"`, or `"Travel time is possible"`) are derived strictly from the 12 features and a snapshot of the user's history **before** the login.
+
+MITRE ATT&CK tags are assigned by rule:
+- **Allow** → `No technique matched`
+- **Flagged** with `failed_now >= 3`, `failed_24h >= 4`, or `failed_7d >= 5` → `T1110 Brute Force`
+- **Flagged** otherwise → `T1078 Valid Accounts`
+
+---
+
+<div align="center">
+
+## 📊 Calibration, Model Comparison & Verification Commands
+
+</div>
+
+From `src/aec` with `.venv` active:
+
+**Calibration & Model Comparison:**
+
+```bash
+python -m evaluation.combine_eval      # fits 0-1 calibration, compares strategies, tunes 4 thresholds
+python -m evaluation.compare_models    # prints & saves 6-model x 5-attack-type table + unique catches
+```
+
+- `combine_eval` saves `models/saved/calibration.json` (harmless `validation` eCDF), compares `average`, `max`, `safety_rule`, and `safety_with_rules`, and tunes `models/saved/decision_thresholds.json` (`monitor=0.8651`, `extra_verification=0.95`, `block=0.9941` — allowing **94.9%** of harmless validation logins with **0.9%** asked to verify and only **0.5%** blocked).
+- `compare_models` saves `evaluation/results/model_comparison_validation.json`, reports Compression speed (`0.0627 ms/login`), and lists uniquely caught attacks (`Autoencoder`: 1 `mimic`; `Gaussian Mixture`: 2 `known_network`, 1 `password_guessing`; `Variational AE`: 2 `slow_attack`; union = **42/75**).
+
+**Style, Tests & Full-Run Verification:**
+
+```bash
+python -m ruff check .                 # code style check
+python -m pytest -n auto               # unit & end-to-end tests (includes tests/test_e2e.py)
+python -m tests.check_full_run         # full pipeline: dataset -> live service -> dashboard check
+```
+
+### Validation Summary (≤1% false alarms — `test` split untouched for Milestone 7)
+
+| Model / Strategy | Total Caught (of 75) | False Alarms | ROC AUC | `impossible_travel` | `password_guessing` | `mimic` | `known_network` | `slow_attack` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolation Forest | 38.7% (29) | 0.98% | 0.945 | 15/15 | 10/15 | 0/15 | 4/15 | 0/15 |
+| Local Outlier Factor | 21.3% (16) | 0.98% | 0.867 | 2/15 | 7/15 | 0/15 | 6/15 | 1/15 |
+| Gaussian Mixture | 40.0% (30) | 0.98% | 0.917 | 10/15 | 10/15 | 0/15 | 8/15 | 2/15 |
+| Autoencoder | 41.3% (31) | 0.98% | 0.905 | 15/15 | 9/15 | 3/15 | 3/15 | 1/15 |
+| Variational AE | 36.0% (27) | 0.98% | 0.913 | 14/15 | 8/15 | 2/15 | 0/15 | 3/15 |
+| Compression (`zlib`, raw logins) | 8.0% (6) | 0.88% | 0.825 | 4/15 | 2/15 | 0/15 | 0/15 | 0/15 |
+| At least two rules | 40.0% (30) | 0.39% | 0.698 | 15/15 | 13/15 | 2/15 | 0/15 | 0/15 |
+| Combined (average, 6 models) | 45.3% (34) | 0.98% | 0.942 | 15/15 | 10/15 | 1/15 | 4/15 | 4/15 |
+| Combined (safety rule, 6 models) | 42.7% (32) | 0.98% | 0.940 | 15/15 | 9/15 | 1/15 | 4/15 | 3/15 |
+
+*(With `SAFETY_THRESHOLD = 0.99`, the safety rule triggered on 28/75 attacks and 10/1,021 harmless logins on validation; `combined_max` caught 36.0% (27/75) and `combined_safety_with_rules` caught 40.0% (30/75, AUC 0.943).)*
+
+---
+
+<div align="center">
     
 ## 🗺️ Roadmap
 
 </div>
 
-- [ ] Realistic data with multiple users, varied attacks and benign anomalies
-- [ ] Behavioural feature engineering
-- [ ] Multi-family detection models
-- [ ] Score calibration, ensemble and tiered decisions
-- [ ] Explanations and MITRE ATT&CK tagging
-- [ ] Detection service and live dashboard
+- [x] Realistic data with multiple users, varied attacks and benign anomalies
+- [x] Behavioural feature engineering
+- [x] Multi-family detection models
+- [x] Score calibration, ensemble and tiered decisions
+- [x] Explanations and MITRE ATT&CK tagging
+- [x] Detection service and live dashboard
 - [ ] Full evaluation, report and demo
 
 ---

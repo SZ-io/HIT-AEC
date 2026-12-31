@@ -12,11 +12,18 @@ from generator.dataset import labels_file, logins_file, write_records
 from login_event import LoginLabel
 from models import base, training
 from models.autoencoder import AutoencoderModel, split_last_part
+from models.compression import CompressionModel
+from models.gaussian_mixture import GaussianMixtureModel
 from models.isolation_forest import IsolationForestModel
+from models.local_outlier_factor import LocalOutlierFactorModel
+from models.variational_autoencoder import VariationalAutoencoderModel
 
 TINY = {
     IsolationForestModel: {"trees": 10, "logins_per_tree": 32},
     AutoencoderModel: {"hidden": 4, "middle": 2, "epochs": 2, "networks": 2},
+    LocalOutlierFactorModel: {"neighbors": 10},
+    GaussianMixtureModel: {"components": 2, "n_init": 1},
+    VariationalAutoencoderModel: {"hidden": 4, "latent": 2, "epochs": 2, "networks": 2},
 }
 BOTH = pytest.mark.parametrize("model_class", TINY)
 
@@ -154,6 +161,38 @@ def test_isolation_forest_ignores_earlier_failed_attempts(trained):
     forest, network = trained[IsolationForestModel], trained[AutoencoderModel]
     assert forest.score(changed) == forest.score(ROWS)
     assert network.score(changed) != network.score(ROWS)  # the Autoencoder still uses them
+
+
+def test_lof_and_gmm_use_all_features_and_cap_on_small_training_sets():
+    assert LocalOutlierFactorModel.ignored == ()
+    assert GaussianMixtureModel.ignored == ()
+    few = ROWS[:3]
+    lof = LocalOutlierFactorModel(neighbors=20).train(few)
+    gmm = GaussianMixtureModel(components=5, n_init=1).train(few)
+    assert len(lof.score(few)) == 3
+    assert len(gmm.score(few)) == 3
+
+
+def test_compression_model_train_score_save_load_and_strange_login(tmp_path):
+    logins = training.example_logins()
+    history, live = logins[:40], logins[40:]
+    model = CompressionModel().train(history)
+    scores = model.score(live)
+    assert len(scores) == len(live)
+    # Single login gives identical score as batch.
+    assert [model.score([login])[0] for login in live] == scores
+    assert model.score([]) == []
+    # Unusual login (new IP, city, ISP, device) scores higher than ordinary login.
+    assert scores[-1] > scores[0]
+    # Save and load round-trip.
+    model.save(tmp_path, threshold=0.8)
+    loaded = CompressionModel.load(tmp_path)
+    assert loaded.score(live) == scores
+    assert loaded.threshold == 0.8
+    # Committed compression model matches example_scores.json.
+    expected = json.loads((base.SAVED_FOLDER / training.EXAMPLES_FILE).read_text(encoding="utf-8"))
+    committed = CompressionModel.load()
+    assert committed.score(live) == pytest.approx(expected["compression"], abs=1e-5, rel=1e-6)
 
 
 def test_autoencoder_scaling_ignores_the_early_stopping_logins():

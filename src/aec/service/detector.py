@@ -1,13 +1,19 @@
-"""Scores one login at a time: features, both models, decision, and saving. It never trains."""
+"""Scores one login at a time: features, all models, normalization, decision, explanation, and saving."""
 
+import importlib
 import math
+from dataclasses import dataclass
 from threading import Lock
 
 from features.login_features import FeatureCalculator, calculate_features
 from generator.dataset import PARTS, load_part
 from models.autoencoder import AutoencoderModel
+from models.calibration import CALIBRATION_FILE, ScoreCalibrator
+from models.gaussian_mixture import GaussianMixtureModel
 from models.isolation_forest import IsolationForestModel
-from service.decision import DECISIONS, decide
+from models.local_outlier_factor import LocalOutlierFactorModel
+from service.decision import DECISIONS, THRESHOLDS_FILE, decide, load_thresholds
+from service.explain import explain_login
 from service.storage import ScoredLogin
 
 
@@ -19,8 +25,43 @@ class LoginNotScorable(Exception):
     """The login has a valid format, but its numbers are too extreme to calculate with."""
 
 
+@dataclass
+class _HistorySnapshot:
+    """Minimal pre-login history view used by the explanation module."""
+
+    login_count: int
+    ip_uses: dict
+    recent: list
+
+
+def _snapshot_history(history):
+    if history is None:
+        return None
+    return _HistorySnapshot(
+        login_count=history.login_count,
+        ip_uses=dict(history.ip_uses),
+        recent=list(history.recent),
+    )
+
+
 def load_models():
-    return [IsolationForestModel.load(), AutoencoderModel.load()]
+    """Load all trained models saved in models/saved (IF, LOF, GMM, AE, and optionally VAE & Compression)."""
+    models = [
+        IsolationForestModel.load(),
+        LocalOutlierFactorModel.load(),
+        GaussianMixtureModel.load(),
+        AutoencoderModel.load(),
+    ]
+    for module_name, class_name in [
+        ("models.variational_autoencoder", "VariationalAutoencoderModel"),
+        ("models.compression", "CompressionModel"),
+    ]:
+        try:
+            module = importlib.import_module(module_name)
+            models.append(getattr(module, class_name).load())
+        except (ImportError, FileNotFoundError):
+            continue
+    return models
 
 
 def dataset_logins():
@@ -28,13 +69,36 @@ def dataset_logins():
     return [login for part in PARTS for login in load_part(part, with_labels=False)]
 
 
+def _choose_calibrator(models, thresholds, calibrator):
+    if calibrator is not None:
+        return calibrator
+    for name, threshold in thresholds.items():
+        if threshold <= 0:
+            raise ValueError(f"a threshold must be above 0, not {threshold} ({name})")
+    model_names = {model.name for model in models}
+    if CALIBRATION_FILE.exists():
+        loaded = ScoreCalibrator.load(CALIBRATION_FILE)
+        if model_names.issubset(loaded.references):
+            return loaded
+    return ScoreCalibrator.from_thresholds(thresholds)
+
+
 class Detector:
-    def __init__(self, storage, models, first_logins=dataset_logins):
+    def __init__(self, storage, models, first_logins=dataset_logins, calibrator=None, decision_thresholds=None):
         """first_logins is a function that returns the history of a new database."""
         self.storage = storage
         self.models = models
         self.thresholds = {model.name: model.threshold for model in models}
-        decide(self.thresholds, self.thresholds)  # a threshold that can't be used stops here, not at the first login
+        self.calibrator = _choose_calibrator(models, self.thresholds, calibrator)
+        if decision_thresholds is not None:
+            self.decision_thresholds = dict(decision_thresholds)
+        elif THRESHOLDS_FILE.exists() and CALIBRATION_FILE.exists():
+            self.decision_thresholds = load_thresholds(THRESHOLDS_FILE)
+        else:
+            self.decision_thresholds = {"monitor": 0.5, "extra_verification": 0.95, "block": 0.99}
+        # Fail fast if thresholds are invalid.
+        decide({model.name: 0.5 for model in models}, self.decision_thresholds)
+
         self.lock = Lock()  # one login at a time, because each one changes the history
         if storage.count()[0] == 0:
             storage.add_history(first_logins())
@@ -75,15 +139,33 @@ class Detector:
         if history and login.timestamp < history.recent[-1].timestamp:
             last = history.recent[-1].timestamp.isoformat()
             raise LoginConflict(f"The logins of {login.user_id} must be in time order. The last one was at {last}")
+        history_before = _snapshot_history(history)
         try:
             features = self.calculator.process(login)
         except OverflowError as error:
             raise LoginNotScorable("timestamp or failed_attempts is too extreme to calculate with") from error
-        scores = {model.name: model.score([features])[0] for model in self.models}
+        scores = {}
+        for model in self.models:
+            item = login if getattr(model, "uses_raw_logins", False) else features
+            scores[model.name] = model.score([item])[0]
         if not all(math.isfinite(score) for score in scores.values()):
             raise LoginNotScorable("failed_attempts is too large to calculate with")
-        risk_score, decision = decide(scores, self.thresholds)
-        return ScoredLogin(login=login, scores=scores, risk_score=risk_score, decision=decision)
+
+        normalized = self.calibrator.normalize_all(scores)
+        result = decide(normalized, self.decision_thresholds)
+        network_known, reasons, mitre_attack = explain_login(login, features, history_before, result.decision)
+        return ScoredLogin(
+            login=login,
+            scores=scores,
+            normalized_scores=normalized,
+            risk_score=result.risk_score,
+            mean_score=result.mean_score,
+            safety_rule_triggered=result.safety_rule_triggered,
+            decision=result.decision,
+            network_known=network_known,
+            reasons=reasons,
+            mitre_attack=mitre_attack,
+        )
 
     def load_history(self, user_id):
         """Give the saved logins of one user to the feature code again, so its history is exactly as it was."""

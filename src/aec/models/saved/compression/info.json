@@ -1,0 +1,11 @@
+{
+  "name": "compression",
+  "settings": {
+    "seed": 42,
+    "max_user_history": 100,
+    "level": 6
+  },
+  "threshold": 0.41,
+  "uses_raw_logins": true,
+  "versions": {}
+}

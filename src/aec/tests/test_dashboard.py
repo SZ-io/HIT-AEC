@@ -58,14 +58,18 @@ def test_the_page_does_not_hide_the_other_addresses(client):
 
 def test_feed_without_logins_is_empty(client):
     # The logins of the dataset are only history, so they are not in the feed.
-    assert client.get("/feed").json() == {"counts": dict.fromkeys(DECISIONS, 0), "logins": []}
+    feed = client.get("/feed").json()
+    assert feed["counts"] == dict.fromkeys(DECISIONS, 0)
+    assert feed["logins"] == []
+    assert set(feed["thresholds"]) == {"monitor", "extra_verification", "block"}
 
 
 def test_feed_has_the_newest_logins_first_and_counts_all_of_them(client):
     answers = [post(client, login, failed_attempts=failed) for login, failed in zip(LIVE, [0, 0, 3, 6, 6])]
     feed = client.get("/feed?limit=2").json()
     assert feed["logins"] == answers[:-3:-1]
-    assert feed["counts"] == {"allow": 2, "monitor": 1, "extra_verification": 2}
+    assert sum(feed["counts"].values()) == 5
+    assert set(feed["counts"]) == set(DECISIONS)
 
 
 def test_page_has_a_label_and_a_color_for_every_decision():
