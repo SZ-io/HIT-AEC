@@ -1,0 +1,318 @@
+{
+  "part": "test",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "stages": [
+    {
+      "key": "at_least_two_rules",
+      "label": "1. Simple rules (2+ rules)",
+      "short_label": "1. Simple rules\n(2+ rules)",
+      "color": "#00b894",
+      "attacks_caught_percent": {
+        "mean": 37.1,
+        "min": 36.0,
+        "max": 37.5,
+        "values": [
+          37.5,
+          37.0,
+          36.0,
+          37.5,
+          37.5
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 0.22,
+        "min": 0.1,
+        "max": 0.4,
+        "values": [
+          0.3,
+          0.1,
+          0.1,
+          0.4,
+          0.2
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.68,
+        "min": 0.68,
+        "max": 0.69,
+        "values": [
+          0.686,
+          0.6845,
+          0.6795,
+          0.6855,
+          0.6865
+        ]
+      },
+      "delta_caught_pp_from_previous": 0.0,
+      "delta_auc_from_previous": 0.0,
+      "by_attack_type": {
+        "impossible_travel": 100.0,
+        "password_guessing": 74.0,
+        "mimic": 5.5,
+        "known_network": 0.0,
+        "slow_attack": 6.0
+      }
+    },
+    {
+      "key": "isolation_forest",
+      "label": "2. Isolation Forest",
+      "short_label": "2. Isolation\nForest",
+      "color": "#257de0",
+      "attacks_caught_percent": {
+        "mean": 42.4,
+        "min": 37.0,
+        "max": 47.5,
+        "values": [
+          37.0,
+          46.5,
+          42.0,
+          39.0,
+          47.5
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 0.83,
+        "min": 0.49,
+        "max": 1.19,
+        "values": [
+          0.89,
+          0.49,
+          0.79,
+          0.8,
+          1.19
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.94,
+        "min": 0.92,
+        "max": 0.95,
+        "values": [
+          0.9204,
+          0.9433,
+          0.9452,
+          0.9356,
+          0.9466
+        ]
+      },
+      "delta_caught_pp_from_previous": 5.3,
+      "delta_auc_from_previous": 0.26,
+      "by_attack_type": {
+        "impossible_travel": 98.0,
+        "password_guessing": 61.5,
+        "mimic": 1.5,
+        "known_network": 27.0,
+        "slow_attack": 24.0
+      }
+    },
+    {
+      "key": "classical_only",
+      "label": "3. Classical family (IF + LOF + GMM)",
+      "short_label": "3. Classical family\n(IF + LOF + GMM)",
+      "color": "#5f27cd",
+      "attacks_caught_percent": {
+        "mean": 53.0,
+        "min": 49.5,
+        "max": 55.5,
+        "values": [
+          53.0,
+          53.5,
+          55.5,
+          49.5,
+          53.5
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 1.88,
+        "min": 1.27,
+        "max": 2.29,
+        "values": [
+          2.08,
+          1.27,
+          1.96,
+          1.8,
+          2.29
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.93,
+        "min": 0.92,
+        "max": 0.94,
+        "values": [
+          0.9164,
+          0.9357,
+          0.9411,
+          0.9349,
+          0.9372
+        ]
+      },
+      "delta_caught_pp_from_previous": 10.6,
+      "delta_auc_from_previous": -0.01,
+      "by_attack_type": {
+        "impossible_travel": 95.0,
+        "password_guessing": 66.5,
+        "mimic": 7.0,
+        "known_network": 56.0,
+        "slow_attack": 40.5
+      }
+    },
+    {
+      "key": "classical_plus_neural",
+      "label": "4. + Neural family (+ AE + VAE)",
+      "short_label": "4. + Neural family\n(+ AE + VAE)",
+      "color": "#f47230",
+      "attacks_caught_percent": {
+        "mean": 53.5,
+        "min": 48.5,
+        "max": 60.5,
+        "values": [
+          48.5,
+          53.0,
+          60.5,
+          50.5,
+          55.0
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 2.14,
+        "min": 1.37,
+        "max": 2.98,
+        "values": [
+          1.98,
+          1.37,
+          2.06,
+          2.3,
+          2.98
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.93,
+        "min": 0.92,
+        "max": 0.94,
+        "values": [
+          0.9214,
+          0.9353,
+          0.9439,
+          0.9312,
+          0.9392
+        ]
+      },
+      "delta_caught_pp_from_previous": 0.5,
+      "delta_auc_from_previous": 0.0,
+      "by_attack_type": {
+        "impossible_travel": 94.0,
+        "password_guessing": 72.0,
+        "mimic": 10.5,
+        "known_network": 42.5,
+        "slow_attack": 48.5
+      }
+    },
+    {
+      "key": "combined_average",
+      "label": "5. + Compression (6-model avg)",
+      "short_label": "5. + Compression\n(6-model avg)",
+      "color": "#6c5ce7",
+      "attacks_caught_percent": {
+        "mean": 53.6,
+        "min": 48.0,
+        "max": 60.0,
+        "values": [
+          52.5,
+          52.5,
+          60.0,
+          48.0,
+          55.0
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 1.9,
+        "min": 1.27,
+        "max": 2.58,
+        "values": [
+          2.58,
+          1.27,
+          1.67,
+          1.6,
+          2.39
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.94,
+        "min": 0.92,
+        "max": 0.95,
+        "values": [
+          0.9231,
+          0.9405,
+          0.9499,
+          0.9374,
+          0.9455
+        ]
+      },
+      "delta_caught_pp_from_previous": 0.1,
+      "delta_auc_from_previous": 0.01,
+      "by_attack_type": {
+        "impossible_travel": 97.0,
+        "password_guessing": 68.0,
+        "mimic": 12.0,
+        "known_network": 37.0,
+        "slow_attack": 54.0
+      }
+    },
+    {
+      "key": "combined_safety_rule",
+      "label": "6. + Safety rule (>0.99, 2+ families)",
+      "short_label": "6. + Safety rule\n(>0.99, 2+ families)",
+      "color": "#0984e3",
+      "attacks_caught_percent": {
+        "mean": 51.7,
+        "min": 45.0,
+        "max": 57.0,
+        "values": [
+          45.0,
+          52.5,
+          53.0,
+          51.0,
+          57.0
+        ]
+      },
+      "false_alarms_percent": {
+        "mean": 2.06,
+        "min": 1.47,
+        "max": 2.78,
+        "values": [
+          1.69,
+          1.96,
+          1.47,
+          2.4,
+          2.78
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.94,
+        "min": 0.92,
+        "max": 0.95,
+        "values": [
+          0.9211,
+          0.9382,
+          0.9478,
+          0.9352,
+          0.9433
+        ]
+      },
+      "delta_caught_pp_from_previous": -1.9,
+      "delta_auc_from_previous": 0.0,
+      "by_attack_type": {
+        "impossible_travel": 96.0,
+        "password_guessing": 71.0,
+        "mimic": 11.0,
+        "known_network": 34.5,
+        "slow_attack": 46.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "name": "autoencoder",
+  "part": "test",
+  "false_alarm_limit_percent": 1,
+  "threshold": 0.417613,
+  "roc_auc": 0.9058,
+  "attacks_caught": {
+    "flagged": 84,
+    "total": 200,
+    "percent": 42.0
+  },
+  "false_alarms": {
+    "flagged": 13,
+    "total": 1022,
+    "percent": 1.27
+  },
+  "attacks_caught_by_type": {
+    "impossible_travel": {
+      "flagged": 32,
+      "total": 40,
+      "percent": 80.0
+    },
+    "password_guessing": {
+      "flagged": 27,
+      "total": 40,
+      "percent": 67.5
+    },
+    "mimic": {
+      "flagged": 7,
+      "total": 40,
+      "percent": 17.5
+    },
+    "known_network": {
+      "flagged": 5,
+      "total": 40,
+      "percent": 12.5
+    },
+    "slow_attack": {
+      "flagged": 13,
+      "total": 40,
+      "percent": 32.5
+    }
+  },
+  "false_alarms_by_type": {
+    "normal": {
+      "flagged": 12,
+      "total": 960,
+      "percent": 1.25
+    },
+    "business_trip": {
+      "flagged": 0,
+      "total": 22,
+      "percent": 0.0
+    },
+    "new_device": {
+      "flagged": 0,
+      "total": 10,
+      "percent": 0.0
+    },
+    "late_work": {
+      "flagged": 1,
+      "total": 15,
+      "percent": 6.67
+    },
+    "forgotten_password": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    }
+  }
+}

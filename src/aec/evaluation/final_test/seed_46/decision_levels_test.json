@@ -1,0 +1,94 @@
+{
+  "thresholds": {
+    "monitor": 0.8504,
+    "extra_verification": 0.9398,
+    "block": 0.9682
+  },
+  "safety_threshold": 0.99,
+  "safety_rule_triggers": {
+    "harmless": 23,
+    "harmless_total": 1006,
+    "attacks": 102,
+    "attacks_total": 200
+  },
+  "by_decision_overall": {
+    "harmless": {
+      "allow": 892,
+      "monitor": 74,
+      "extra_verification": 16,
+      "block": 24
+    },
+    "attacks": {
+      "allow": 26,
+      "monitor": 49,
+      "extra_verification": 20,
+      "block": 105
+    }
+  },
+  "by_harmless_type": {
+    "normal": {
+      "allow": 849,
+      "monitor": 64,
+      "extra_verification": 16,
+      "block": 22
+    },
+    "business_trip": {
+      "allow": 11,
+      "monitor": 2,
+      "extra_verification": 0,
+      "block": 0
+    },
+    "new_device": {
+      "allow": 6,
+      "monitor": 4,
+      "extra_verification": 0,
+      "block": 0
+    },
+    "late_work": {
+      "allow": 13,
+      "monitor": 1,
+      "extra_verification": 0,
+      "block": 2
+    },
+    "forgotten_password": {
+      "allow": 13,
+      "monitor": 3,
+      "extra_verification": 0,
+      "block": 0
+    }
+  },
+  "by_attack_type": {
+    "impossible_travel": {
+      "allow": 0,
+      "monitor": 1,
+      "extra_verification": 1,
+      "block": 38
+    },
+    "password_guessing": {
+      "allow": 1,
+      "monitor": 8,
+      "extra_verification": 4,
+      "block": 27
+    },
+    "mimic": {
+      "allow": 20,
+      "monitor": 13,
+      "extra_verification": 2,
+      "block": 5
+    },
+    "known_network": {
+      "allow": 5,
+      "monitor": 14,
+      "extra_verification": 6,
+      "block": 15
+    },
+    "slow_attack": {
+      "allow": 0,
+      "monitor": 13,
+      "extra_verification": 7,
+      "block": 20
+    }
+  },
+  "seed": 46,
+  "source": "retrained_seed_46"
+}

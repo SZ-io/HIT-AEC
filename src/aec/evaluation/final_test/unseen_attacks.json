@@ -1,0 +1,127 @@
+{
+  "seed": 42,
+  "safety_threshold": 0.99,
+  "rows": [
+    {
+      "held_out_attack": "impossible_travel",
+      "best_single_model_on_other_4_val": "gaussian_mixture",
+      "best_single_model_display": "Gaussian Mixture",
+      "val_other_4_caught": 20,
+      "test_total": 40,
+      "best_single_test": {
+        "flagged": 31,
+        "percent": 77.5
+      },
+      "combined_average_test": {
+        "flagged": 39,
+        "percent": 97.5
+      },
+      "combined_safety_rule_test": {
+        "flagged": 39,
+        "percent": 97.5
+      },
+      "at_least_two_rules_test": {
+        "flagged": 40,
+        "percent": 100.0
+      }
+    },
+    {
+      "held_out_attack": "password_guessing",
+      "best_single_model_on_other_4_val": "autoencoder",
+      "best_single_model_display": "Autoencoder",
+      "val_other_4_caught": 22,
+      "test_total": 40,
+      "best_single_test": {
+        "flagged": 23,
+        "percent": 57.5
+      },
+      "combined_average_test": {
+        "flagged": 30,
+        "percent": 75.0
+      },
+      "combined_safety_rule_test": {
+        "flagged": 26,
+        "percent": 65.0
+      },
+      "at_least_two_rules_test": {
+        "flagged": 32,
+        "percent": 80.0
+      }
+    },
+    {
+      "held_out_attack": "mimic",
+      "best_single_model_on_other_4_val": "gaussian_mixture",
+      "best_single_model_display": "Gaussian Mixture",
+      "val_other_4_caught": 30,
+      "test_total": 40,
+      "best_single_test": {
+        "flagged": 4,
+        "percent": 10.0
+      },
+      "combined_average_test": {
+        "flagged": 4,
+        "percent": 10.0
+      },
+      "combined_safety_rule_test": {
+        "flagged": 2,
+        "percent": 5.0
+      },
+      "at_least_two_rules_test": {
+        "flagged": 1,
+        "percent": 2.5
+      }
+    },
+    {
+      "held_out_attack": "known_network",
+      "best_single_model_on_other_4_val": "autoencoder",
+      "best_single_model_display": "Autoencoder",
+      "val_other_4_caught": 28,
+      "test_total": 40,
+      "best_single_test": {
+        "flagged": 8,
+        "percent": 20.0
+      },
+      "combined_average_test": {
+        "flagged": 16,
+        "percent": 40.0
+      },
+      "combined_safety_rule_test": {
+        "flagged": 13,
+        "percent": 32.5
+      },
+      "at_least_two_rules_test": {
+        "flagged": 0,
+        "percent": 0.0
+      }
+    },
+    {
+      "held_out_attack": "slow_attack",
+      "best_single_model_on_other_4_val": "autoencoder",
+      "best_single_model_display": "Autoencoder",
+      "val_other_4_caught": 30,
+      "test_total": 40,
+      "best_single_test": {
+        "flagged": 10,
+        "percent": 25.0
+      },
+      "combined_average_test": {
+        "flagged": 16,
+        "percent": 40.0
+      },
+      "combined_safety_rule_test": {
+        "flagged": 10,
+        "percent": 25.0
+      },
+      "at_least_two_rules_test": {
+        "flagged": 2,
+        "percent": 5.0
+      }
+    }
+  ],
+  "average_percent": {
+    "best_single": 38.0,
+    "combined_average": 52.5,
+    "combined_safety_rule": 45.0,
+    "at_least_two_rules": 37.5
+  }
+}

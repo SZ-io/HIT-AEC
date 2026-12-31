@@ -1,0 +1,437 @@
+{
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python": "3.12.6"
+  },
+  "friction_5_seed_test": {
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "overall": {
+      "harmless": {
+        "mean_count": {
+          "allow": 910.2,
+          "monitor": 72.0,
+          "extra_verification": 15.4,
+          "block": 13.2
+        },
+        "total": 1010.8,
+        "mean_percent": {
+          "allow": 90.05,
+          "monitor": 7.12,
+          "extra_verification": 1.52,
+          "block": 1.31
+        }
+      },
+      "attacks": {
+        "mean_count": {
+          "allow": 37.0,
+          "monitor": 50.2,
+          "extra_verification": 31.2,
+          "block": 81.6
+        },
+        "total": 200.0,
+        "mean_percent": {
+          "allow": 18.5,
+          "monitor": 25.1,
+          "extra_verification": 15.6,
+          "block": 40.8
+        }
+      }
+    },
+    "by_harmless_type": {
+      "normal": {
+        "mean_count": {
+          "allow": 866.4,
+          "monitor": 61.4,
+          "extra_verification": 12.2,
+          "block": 9.8
+        },
+        "total": 949.8,
+        "mean_percent": {
+          "allow": 91.22,
+          "monitor": 6.46,
+          "extra_verification": 1.28,
+          "block": 1.03
+        }
+      },
+      "business_trip": {
+        "mean_count": {
+          "allow": 14.6,
+          "monitor": 2.6,
+          "extra_verification": 1.6,
+          "block": 1.6
+        },
+        "total": 20.4,
+        "mean_percent": {
+          "allow": 71.57,
+          "monitor": 12.75,
+          "extra_verification": 7.84,
+          "block": 7.84
+        }
+      },
+      "new_device": {
+        "mean_count": {
+          "allow": 6.4,
+          "monitor": 2.6,
+          "extra_verification": 0.8,
+          "block": 0.2
+        },
+        "total": 10.0,
+        "mean_percent": {
+          "allow": 64.0,
+          "monitor": 26.0,
+          "extra_verification": 8.0,
+          "block": 2.0
+        }
+      },
+      "late_work": {
+        "mean_count": {
+          "allow": 11.8,
+          "monitor": 2.6,
+          "extra_verification": 0.2,
+          "block": 0.8
+        },
+        "total": 15.4,
+        "mean_percent": {
+          "allow": 76.62,
+          "monitor": 16.88,
+          "extra_verification": 1.3,
+          "block": 5.19
+        }
+      },
+      "forgotten_password": {
+        "mean_count": {
+          "allow": 11.0,
+          "monitor": 2.8,
+          "extra_verification": 0.6,
+          "block": 0.8
+        },
+        "total": 15.2,
+        "mean_percent": {
+          "allow": 72.37,
+          "monitor": 18.42,
+          "extra_verification": 3.95,
+          "block": 5.26
+        }
+      }
+    },
+    "by_attack_type": {
+      "impossible_travel": {
+        "mean_count": {
+          "allow": 0.0,
+          "monitor": 1.0,
+          "extra_verification": 3.0,
+          "block": 36.0
+        },
+        "total": 40.0,
+        "mean_percent": {
+          "allow": 0.0,
+          "monitor": 2.5,
+          "extra_verification": 7.5,
+          "block": 90.0
+        }
+      },
+      "password_guessing": {
+        "mean_count": {
+          "allow": 1.4,
+          "monitor": 8.2,
+          "extra_verification": 6.2,
+          "block": 24.2
+        },
+        "total": 40.0,
+        "mean_percent": {
+          "allow": 3.5,
+          "monitor": 20.5,
+          "extra_verification": 15.5,
+          "block": 60.5
+        }
+      },
+      "mimic": {
+        "mean_count": {
+          "allow": 21.2,
+          "monitor": 13.6,
+          "extra_verification": 2.6,
+          "block": 2.6
+        },
+        "total": 40.0,
+        "mean_percent": {
+          "allow": 53.0,
+          "monitor": 34.0,
+          "extra_verification": 6.5,
+          "block": 6.5
+        }
+      },
+      "known_network": {
+        "mean_count": {
+          "allow": 9.4,
+          "monitor": 14.4,
+          "extra_verification": 7.4,
+          "block": 8.8
+        },
+        "total": 40.0,
+        "mean_percent": {
+          "allow": 23.5,
+          "monitor": 36.0,
+          "extra_verification": 18.5,
+          "block": 22.0
+        }
+      },
+      "slow_attack": {
+        "mean_count": {
+          "allow": 5.0,
+          "monitor": 13.0,
+          "extra_verification": 12.0,
+          "block": 10.0
+        },
+        "total": 40.0,
+        "mean_percent": {
+          "allow": 12.5,
+          "monitor": 32.5,
+          "extra_verification": 30.0,
+          "block": 25.0
+        }
+      }
+    }
+  },
+  "cpu_models": {
+    "isolation_forest": {
+      "uses_raw_logins": false,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 9.8079,
+        "median_ms": 9.7621,
+        "p95_ms": 10.4018
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 30.16,
+        "ms_per_login": 0.025
+      }
+    },
+    "local_outlier_factor": {
+      "uses_raw_logins": false,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 0.3625,
+        "median_ms": 0.3332,
+        "p95_ms": 0.5201
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 38.21,
+        "ms_per_login": 0.0316
+      }
+    },
+    "gaussian_mixture": {
+      "uses_raw_logins": false,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 0.1522,
+        "median_ms": 0.1383,
+        "p95_ms": 0.2038
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 8.85,
+        "ms_per_login": 0.0073
+      }
+    },
+    "autoencoder": {
+      "uses_raw_logins": false,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 3.4642,
+        "median_ms": 3.4661,
+        "p95_ms": 3.8564
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 4132.94,
+        "ms_per_login": 3.4213
+      }
+    },
+    "variational_autoencoder": {
+      "uses_raw_logins": false,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 3.4142,
+        "median_ms": 3.3812,
+        "p95_ms": 3.8572
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 4010.25,
+        "ms_per_login": 3.3197
+      }
+    },
+    "compression": {
+      "uses_raw_logins": true,
+      "single_login": {
+        "count": 120,
+        "mean_ms": 0.0619,
+        "median_ms": 0.0606,
+        "p95_ms": 0.0789
+      },
+      "batch_all_test": {
+        "logins": 1208,
+        "total_ms": 75.14,
+        "ms_per_login": 0.0622
+      }
+    }
+  },
+  "full_detector_cpu": {
+    "count": 150,
+    "mean_ms": 18.3625,
+    "median_ms": 18.089,
+    "p95_ms": 20.4034
+  },
+  "gpu_benchmark": {
+    "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "torch_version": "2.16.0+cu132",
+    "cuda_version": "13.2",
+    "cpu_platform": "Windows-11-10.0.26300-SP0",
+    "cpu_processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cpu_threads": 24,
+    "training": [
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 32,
+        "epochs": 150,
+        "rows": 3104,
+        "cpu_seconds": 6.299,
+        "gpu_seconds": 13.909,
+        "speedup_gpu_vs_cpu": 0.453
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 256,
+        "epochs": 150,
+        "rows": 3104,
+        "cpu_seconds": 0.99,
+        "gpu_seconds": 1.899,
+        "speedup_gpu_vs_cpu": 0.522
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float64",
+        "batch_size": 32,
+        "epochs": 150,
+        "rows": 3104,
+        "cpu_seconds": 6.066,
+        "gpu_seconds": 14.518,
+        "speedup_gpu_vs_cpu": 0.418
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 32,
+        "epochs": 150,
+        "rows": 3104,
+        "cpu_seconds": 9.96,
+        "gpu_seconds": 23.027,
+        "speedup_gpu_vs_cpu": 0.433
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 256,
+        "epochs": 150,
+        "rows": 3104,
+        "cpu_seconds": 1.612,
+        "gpu_seconds": 3.324,
+        "speedup_gpu_vs_cpu": 0.485
+      }
+    ],
+    "inference": [
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 1,
+        "cpu_ms_per_login": 0.025159,
+        "gpu_ms_per_login": 0.107344,
+        "speedup_gpu_vs_cpu": 0.234
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 64,
+        "cpu_ms_per_login": 0.000524,
+        "gpu_ms_per_login": 0.002099,
+        "speedup_gpu_vs_cpu": 0.25
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 1024,
+        "cpu_ms_per_login": 0.000181,
+        "gpu_ms_per_login": 0.000157,
+        "speedup_gpu_vs_cpu": 1.154
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float32",
+        "batch_size": 10000,
+        "cpu_ms_per_login": 3.8e-05,
+        "gpu_ms_per_login": 1.4e-05,
+        "speedup_gpu_vs_cpu": 2.747
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 1,
+        "cpu_ms_per_login": 0.07167,
+        "gpu_ms_per_login": 0.185107,
+        "speedup_gpu_vs_cpu": 0.387
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 64,
+        "cpu_ms_per_login": 0.000949,
+        "gpu_ms_per_login": 0.00303,
+        "speedup_gpu_vs_cpu": 0.313
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 1024,
+        "cpu_ms_per_login": 0.000159,
+        "gpu_ms_per_login": 0.000269,
+        "speedup_gpu_vs_cpu": 0.593
+      },
+      {
+        "model": "VAE",
+        "dtype": "float32",
+        "batch_size": 10000,
+        "cpu_ms_per_login": 4e-05,
+        "gpu_ms_per_login": 2.2e-05,
+        "speedup_gpu_vs_cpu": 1.849
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float64",
+        "batch_size": 1,
+        "cpu_ms_per_login": 0.04023,
+        "gpu_ms_per_login": 0.132099,
+        "speedup_gpu_vs_cpu": 0.305
+      },
+      {
+        "model": "Autoencoder",
+        "dtype": "float64",
+        "batch_size": 1024,
+        "cpu_ms_per_login": 0.000246,
+        "gpu_ms_per_login": 0.000322,
+        "speedup_gpu_vs_cpu": 0.764
+      }
+    ]
+  },
+  "frozen_seed": 42
+}

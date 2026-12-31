@@ -1,0 +1,71 @@
+{
+  "name": "compression",
+  "part": "validation",
+  "false_alarm_limit_percent": 1,
+  "threshold": 0.410526,
+  "roc_auc": 0.8026,
+  "attacks_caught": {
+    "flagged": 3,
+    "total": 75,
+    "percent": 4.0
+  },
+  "false_alarms": {
+    "flagged": 9,
+    "total": 1007,
+    "percent": 0.89
+  },
+  "attacks_caught_by_type": {
+    "impossible_travel": {
+      "flagged": 3,
+      "total": 15,
+      "percent": 20.0
+    },
+    "password_guessing": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "mimic": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "known_network": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    },
+    "slow_attack": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    }
+  },
+  "false_alarms_by_type": {
+    "normal": {
+      "flagged": 9,
+      "total": 947,
+      "percent": 0.95
+    },
+    "business_trip": {
+      "flagged": 0,
+      "total": 21,
+      "percent": 0.0
+    },
+    "new_device": {
+      "flagged": 0,
+      "total": 10,
+      "percent": 0.0
+    },
+    "late_work": {
+      "flagged": 0,
+      "total": 14,
+      "percent": 0.0
+    },
+    "forgotten_password": {
+      "flagged": 0,
+      "total": 15,
+      "percent": 0.0
+    }
+  }
+}
