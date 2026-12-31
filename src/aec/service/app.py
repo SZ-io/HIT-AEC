@@ -22,6 +22,7 @@ from login_event import LoginEvent
 from service.detector import Detector, LoginConflict, LoginNotScorable, dataset_logins, load_models
 from service.simulate import ATTACK_TYPES, UnknownAttackError, simulate_attack
 from service.storage import ScoredLogin, Storage, StorageError, remove_database
+from service.stream_runner import LiveStreamController
 
 DATABASE = DATA_FOLDER / "service.db"  # not committed to GitHub
 HOST = "127.0.0.1"  # only programs on this computer can reach the service
@@ -45,6 +46,7 @@ class Feed(BaseModel):
     counts: dict[str, int]  # {decision: all the logins that got it}
     logins: list[ScoredLogin]  # only the latest, newest first
     thresholds: dict[str, float]  # {monitor, extra_verification, block}
+    streaming: bool = False  # whether the live simulated login stream is running
 
 
 class DashboardFiles(StaticFiles):
@@ -70,8 +72,10 @@ def describe(error):
     return "; ".join(dict.fromkeys(problems))  # without repeating a problem
 
 
-def create_app(detector):
+def create_app(detector, stream_controller=None):
     app = FastAPI(title="Account Takeover Shield")
+    stream = stream_controller or LiveStreamController(detector)
+    app.state.stream = stream
 
     @app.post("/logins", status_code=201, openapi_extra=LOGIN_BODY)
     def score_login(login: Annotated[LoginEvent, Depends(read_login)], response: Response) -> ScoredLogin:
@@ -102,7 +106,22 @@ def create_app(detector):
     def feed(limit: Annotated[int, Query(ge=1, le=1000)] = 100) -> Feed:
         """What the dashboard shows: a count for each decision, thresholds, and the latest scored logins."""
         counts, logins = detector.feed(limit)
-        return Feed(counts=counts, logins=logins, thresholds=detector.decision_thresholds)
+        return Feed(counts=counts, logins=logins, thresholds=detector.decision_thresholds, streaming=stream.is_running)
+
+    @app.post("/stream/start")
+    def start_stream(
+        seconds: Annotated[float | None, Query(ge=0)] = None,
+        attacks: bool | None = None,
+    ):
+        """Start or resume the simulated live login stream."""
+        running = stream.start(seconds=seconds, include_attacks=attacks)
+        return {"streaming": running}
+
+    @app.post("/stream/stop")
+    def stop_stream():
+        """Pause the simulated live login stream."""
+        running = stream.stop()
+        return {"streaming": running}
 
     @app.post("/simulate/{attack_type}", status_code=201)
     def simulate(attack_type: str) -> ScoredLogin:
@@ -123,6 +142,7 @@ def create_app(detector):
             "logins_in_history": logins,
             "scored_logins": scored,
             "attack_types": list(ATTACK_TYPES),
+            "streaming": stream.is_running,
         }
 
     app.mount("/", DashboardFiles(directory=DASHBOARD, html=True))  # last, so the addresses above come first
@@ -166,11 +186,13 @@ def main():
     except (StorageError, sqlite3.Error, OSError, ValueError) as error:
         sys.exit(f"The service can't start. {error}")
     print(f"Dashboard: http://{HOST}:{options.port}  (Ctrl+C stops the service)", flush=True)
+    app = create_app(detector)
     try:
-        uvicorn.run(create_app(detector), host=HOST, port=options.port, log_level="warning")
+        uvicorn.run(app, host=HOST, port=options.port, log_level="warning")
     except KeyboardInterrupt:
         pass
     finally:
+        app.state.stream.stop()
         detector.storage.close()
 
 

@@ -43,6 +43,43 @@ function initAttackButtons() {
   for (const button of document.querySelectorAll(".atk")) {
     button.addEventListener("click", () => runSimulation(button));
   }
+  const startBtn = byId("btn-start");
+  const stopBtn = byId("btn-stop");
+  if (startBtn) startBtn.addEventListener("click", () => toggleStream("start"));
+  if (stopBtn) stopBtn.addEventListener("click", () => toggleStream("stop"));
+}
+
+async function toggleStream(action) {
+  const startBtn = byId("btn-start");
+  const stopBtn = byId("btn-stop");
+  if (startBtn) startBtn.disabled = true;
+  if (stopBtn) stopBtn.disabled = true;
+  try {
+    const answer = await fetch(`/stream/${action}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(SECONDS_TO_WAIT * 1000),
+    });
+    if (!answer.ok) {
+      throw new Error(`Could not ${action} stream (error ${answer.status}).`);
+    }
+    await refreshNow();
+  } catch (error) {
+    showConnection("problem", "Stream control error", error.message);
+  }
+}
+
+function updateStreamControls(streaming) {
+  const startBtn = byId("btn-start");
+  const stopBtn = byId("btn-stop");
+  if (streaming === false) {
+    if (startBtn) startBtn.disabled = false;
+    if (stopBtn) stopBtn.disabled = true;
+    showConnection("paused", "Paused");
+  } else {
+    if (startBtn) startBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = false;
+    showConnection("live", "Live, simulated data");
+  }
 }
 
 async function runSimulation(button) {
@@ -74,7 +111,7 @@ async function refreshNow() {
   state.logins = feed.logins;
   if (feed.thresholds) state.thresholds = feed.thresholds;
   renderAll();
-  showConnection("live", "Live, simulated data");
+  updateStreamControls(feed.streaming);
   state.connected = true;
 }
 
@@ -250,14 +287,10 @@ function showDetails() {
   scoreEl.className = `big-score ${style}`;
   setText(scoreEl, selected.risk_score.toFixed(2));
 
-  // Threshold bar and triangle marker.
+  // Threshold bar and triangle marker mapped piecewise-linearly so the arrow always matches the colored zone.
   const t = state.thresholds;
-  const allowW = Math.max(t.monitor * 100, 1);
-  const monW = Math.max((t.extra_verification - t.monitor) * 100, 1);
-  const verW = Math.max((t.block - t.extra_verification) * 100, 1);
-  const blkW = Math.max((1 - t.block) * 100, 1);
-  byId("det-bar").style.gridTemplateColumns = `${allowW}fr ${monW}fr ${verW}fr ${blkW}fr`;
-  byId("det-marker").style.left = `${Math.min(Math.max(selected.risk_score * 100, 0), 100).toFixed(1)}%`;
+  byId("det-bar").style.gridTemplateColumns = "55fr 18fr 15fr 12fr";
+  byId("det-marker").style.left = `${markerPosition(selected.risk_score, t).toFixed(1)}%`;
 
   // Reason bars.
   const reasons = selected.reasons ?? [];
@@ -294,6 +327,20 @@ function showDetails() {
   setText(byId("det-rule"), ruleText);
 
   setText(byId("det-mitre"), selected.mitre_attack ?? "No technique matched");
+}
+
+function markerPosition(score, t) {
+  let pos;
+  if (score < t.monitor) {
+    pos = (score / Math.max(t.monitor, 1e-6)) * 55;
+  } else if (score < t.extra_verification) {
+    pos = 55 + ((score - t.monitor) / Math.max(t.extra_verification - t.monitor, 1e-6)) * 18;
+  } else if (score < t.block) {
+    pos = 73 + ((score - t.extra_verification) / Math.max(t.block - t.extra_verification, 1e-6)) * 15;
+  } else {
+    pos = 88 + ((score - t.block) / Math.max(1 - t.block, 1e-6)) * 12;
+  }
+  return Math.min(Math.max(pos, 1), 99);
 }
 
 // "2026-05-12T09:30:00+03:00" -> "12 May 09:30". This is the time in the city of the login.

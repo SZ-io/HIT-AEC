@@ -7,6 +7,7 @@ the database on first use, so concurrent send_logins traffic on user_01..user_15
 from datetime import datetime, timedelta, timezone
 from ipaddress import IPv4Address
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from login_event import LoginEvent
 
@@ -19,8 +20,13 @@ ATTACK_TYPES = {
 }
 
 _IL_TZ = timezone(timedelta(hours=3))
-_NL_TZ = timezone(timedelta(hours=2))
 _BASE_START = datetime(2026, 6, 1, 9, 0, tzinfo=_IL_TZ)
+# Cities must exist in generator/cities.py so travel_speed_kmh is computed accurately.
+_TRAVEL_TARGETS = [
+    ("London", "GB", "Europe/London", "BT"),
+    ("New York", "US", "America/New_York", "Comcast"),
+    ("Berlin", "DE", "Europe/Berlin", "Deutsche Telekom"),
+]
 
 _PERSONAS = {
     "password_guessing": {
@@ -187,41 +193,30 @@ def simulate_attack(detector, attack_type):
         return scored
 
     if attack_type == "impossible_travel":
-        # Anchor a recent normal login first if the last one was from Amsterdam, so travel is genuinely impossible.
+        # Cycle between distant cities present in generator/cities.py (>3,000 km apart) 15 minutes apart.
         with detector.lock:
             last_city = detector.calculator.histories[user_id].recent[-1].city
-        if last_city != persona["city"]:
-            anchor_ts = _next_timestamp(detector, user_id, timedelta(days=1)).replace(hour=10, minute=0)
-            anchor = LoginEvent(
-                login_id=uuid4(),
-                timestamp=anchor_ts,
-                user_id=user_id,
-                city=persona["city"],
-                country=persona["country"],
-                device=persona["device"],
-                browser=persona["browser"],
-                isp=persona["isp"],
-                ip_address=persona["ip"],
-                failed_attempts=0,
-            )
-            detector.process(anchor)
-        ts = _next_timestamp(detector, user_id, timedelta(minutes=15)).astimezone(_NL_TZ)
+        city, country, tz_name, isp = _TRAVEL_TARGETS[count % len(_TRAVEL_TARGETS)]
+        if city == last_city:
+            city, country, tz_name, isp = _TRAVEL_TARGETS[(count + 1) % len(_TRAVEL_TARGETS)]
+        moment = _next_timestamp(detector, user_id, timedelta(minutes=15)).astimezone(ZoneInfo(tz_name))
+        ts = moment.replace(tzinfo=timezone(moment.utcoffset()))
         login = LoginEvent(
             login_id=uuid4(),
             timestamp=ts,
             user_id=user_id,
-            city="Amsterdam",
-            country="NL",
+            city=city,
+            country=country,
             device=persona["device"],
             browser=persona["browser"],
-            isp="KPN",
+            isp=isp,
             ip_address=_fresh_ip(attack_type, count),
             failed_attempts=0,
         )
         scored, _ = detector.process(login)
         return scored
 
-    # slow_attack: 3 quiet logins with 2 failed attempts each on 3 consecutive days so failed_7d builds up.
+    # slow_attack: 3 quiet logins with a new device and 3 failed attempts each on 3 consecutive days (easy=True).
     ip = _fresh_ip(attack_type, count)
     scored = None
     for day_offset in range(3):
@@ -232,11 +227,11 @@ def simulate_attack(detector, attack_type):
             user_id=user_id,
             city=persona["city"],
             country=persona["country"],
-            device=persona["device"],
-            browser=persona["browser"],
+            device="Unknown Laptop",
+            browser="Edge",
             isp=persona["isp"],
             ip_address=ip,
-            failed_attempts=2,
+            failed_attempts=3,
         )
         scored, _ = detector.process(login)
     return scored

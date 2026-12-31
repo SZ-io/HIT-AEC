@@ -86,3 +86,32 @@ def test_page_loads_nothing_from_the_internet_and_never_writes_html():
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"https?:|//\w+\.|@import", text), f"{path.name} has an outside address"
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", text)
+
+
+def test_stream_start_and_stop_endpoints_toggle_feed_state(tmp_path):
+    class FakeStream:
+        def __init__(self):
+            self.is_running = False
+
+        def start(self, seconds=None, include_attacks=None):
+            self.is_running = True
+            return True
+
+        def stop(self):
+            self.is_running = False
+            return False
+
+    storage = Storage(tmp_path / "stream.db")
+    try:
+        app = create_app(
+            Detector(storage, [FakeModel("first", 2), FakeModel("second", 5)], lambda: HISTORY),
+            stream_controller=FakeStream(),
+        )
+        client = TestClient(app)
+        assert client.get("/feed").json()["streaming"] is False
+        assert client.post("/stream/start").json() == {"streaming": True}
+        assert client.get("/feed").json()["streaming"] is True
+        assert client.post("/stream/stop").json() == {"streaming": False}
+        assert client.get("/feed").json()["streaming"] is False
+    finally:
+        storage.close()

@@ -60,12 +60,8 @@ def run_demo(port=PORT, seconds=1.0, fresh=True, include_attacks=True, open_brow
     service_cmd = [sys.executable, "-m", "service.app", "--port", str(port)]
     if fresh:
         service_cmd.append("--fresh")
-    sender_cmd = [sys.executable, "-m", "service.send_logins", "--seconds", str(seconds), "--url", url]
-    if include_attacks:
-        sender_cmd.append("--attacks")
 
     service_proc = None
-    sender_proc = None
 
     def handle_signal(signum, frame):
         raise KeyboardInterrupt
@@ -75,20 +71,19 @@ def run_demo(port=PORT, seconds=1.0, fresh=True, include_attacks=True, open_brow
         print(f"Starting detection service on {url} ...", flush=True)
         service_proc = subprocess.Popen(service_cmd)
         wait_for_service(url, service_proc)
+        with httpx2.Client(base_url=url, trust_env=False, timeout=10) as client:
+            client.post(
+                "/stream/start",
+                params={"seconds": seconds, "attacks": str(include_attacks).lower()},
+            ).raise_for_status()
         print(f"Dashboard ready: {url}  (Press Ctrl+C to stop everything)", flush=True)
         if open_browser:
             webbrowser.open(url)
-        sender_proc = subprocess.Popen(sender_cmd)
         while service_proc.poll() is None:
-            if sender_proc.poll() is not None:
-                # Keep the dashboard running even after the finite stream finishes.
-                time.sleep(0.5)
-            else:
-                time.sleep(0.25)
+            time.sleep(0.5)
     except KeyboardInterrupt:
         print("\nStopping Account Takeover Shield...", flush=True)
     finally:
-        stop_process(sender_proc)
         stop_process(service_proc)
         signal.signal(signal.SIGTERM, previous_sigterm)
         print("Stopped cleanly.", flush=True)
