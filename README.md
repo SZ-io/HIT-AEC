@@ -330,6 +330,23 @@ python -m tests.check_full_run         # full pipeline: dataset -> live service 
 
 *(With `SAFETY_THRESHOLD = 0.99`, the safety rule triggered on 28/75 attacks and 10/1,021 harmless logins on validation; `combined_max` caught 36.0% (27/75) and `combined_safety_with_rules` caught 40.0% (30/75, AUC 0.943).)*
 
+### Final Test Results (5 Seeds `42–46`, Thresholds Frozen from Validation)
+
+See the full report in [src/aec/REPORT.md](src/aec/REPORT.md) and the slide/demo guide in [src/aec/PRESENTATION.md](src/aec/PRESENTATION.md).
+
+| Method | Test Caught (5-Seed Mean) | Test FAR | Test AUC | `impossible_travel` | `password_guessing` | `mimic` | `known_network` | `slow_attack` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| At least two rules | 37.1% (36.0–37.5%) | 0.22% | 0.680 | 100.0% | 74.0% | 5.5% | 0.0% | 6.0% |
+| Isolation Forest | 42.4% (37.0–47.5%) | 0.83% | 0.940 | 98.0% | 61.5% | 1.5% | 27.0% | 24.0% |
+| Classical avg (IF+LOF+GMM) | 53.0% (49.5–55.5%) | 1.88% | 0.930 | 95.0% | 66.5% | 7.0% | 56.0% | 40.5% |
+| Combined (avg, 6 models) | **53.6%** (48.0–60.0%) | 1.90% | **0.940** | 97.0% | 68.0% | 12.0% | 37.0% | **54.0%** |
+| Combined (safety rule, `>0.99`) | 51.7% (45.0–57.0%) | 2.06% | **0.940** | 96.0% | 71.0% | 11.0% | 34.5% | 46.0% |
+
+- **Unseen attacks (leave-one-attack-out, frozen seed 42):** 6-model average catches **52.5%** on average across held-out attack types vs. **38.0%** best single model and **37.5%** simple rules.
+- **User friction (5-seed test, 4 levels):** **90.0%** allowed + **7.1%** monitored (**97.1%** uninterrupted), **1.5%** asked to verify, **1.3%** blocked; **56.4%** of attacks stopped (`verify + block`).
+- **Live speed & CPU vs. GPU:** Full `Detector.score()` (6 models + features + calibration + explanation) takes **18.36 ms** mean (**20.40 ms** p95) on CPU. In an isolated **RTX 4050 Laptop GPU** benchmark (`CUDA 13.2`), CPU was ~2× faster for training and 2.6–4.3× faster at live `batch=1` scoring on these tiny 12-feature nets, while the GPU won at large batches (`2.75×` AE / `1.85×` VAE at `batch=10,000`).
+- **Honest limitations:** `mimic` attacks remain hardest (`11–12%`), validation-tuned `≤1%` FAR thresholds drifted up on `test` for several ML models (especially GMM `4.11%` and LOF `3.21%`), and standalone `zlib` compression caught only `7.2%`.
+
 ---
 
 <div align="center">
@@ -344,7 +361,7 @@ python -m tests.check_full_run         # full pipeline: dataset -> live service 
 - [x] Score calibration, ensemble and tiered decisions
 - [x] Explanations and MITRE ATT&CK tagging
 - [x] Detection service and live dashboard
-- [ ] Full evaluation, report and demo
+- [x] Full evaluation, report and demo
 
 ---
 <div align="center">

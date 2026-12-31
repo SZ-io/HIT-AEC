@@ -4,9 +4,9 @@ A student project that scores every login and finds account takeovers. `README.m
 
 ## Status
 
-- **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check), M3 (first working version), M4 (all 6 models across 3 families + validation comparison table, #18-#21), M5 (unified 0-1 calibration, combination + safety rule, 4 decision levels, plain-English explanations & MITRE ATT&CK mapping, #22-#25), and M6 (clickable decision filters, alert details panel with threshold bar & model grid, live attack simulation buttons, one-command cross-platform demo launcher, and end-to-end tests, #26-#30).
-- **Next:** M7, final evaluation on `test`, ablations, report, and presentation (#31-#36).
-- **Good to know:** `test` remains completely untouched until #31. On `validation` (≤1% FAR), `combined_average` over the 6 models catches **45.3% (34/75, AUC 0.942)** vs. 40.0% rules; `combined_safety_rule` (`SAFETY_THRESHOLD = 0.99`, matching the 1% per-family tail) catches **42.7% (32/75, AUC 0.940)**, triggering on 28/75 attacks and 10/1021 harmless logins. Start everything with `python -m service.demo`.
+- **Finished:** M1 (foundation), M2 (login generator, dataset, live stream and data check), M3 (first working version), M4 (all 6 models across 3 families + validation comparison table, #18-#21), M5 (unified 0-1 calibration, combination + safety rule, 4 decision levels, plain-English explanations & MITRE ATT&CK mapping, #22-#25), M6 (clickable decision filters, alert details panel with threshold bar & model grid, live attack simulation buttons, one-command cross-platform demo launcher, and end-to-end tests, #26-#30), and M7 (5-seed frozen final test evaluation, ablation study, leave-one-attack-out unseen attack test, 4-level friction & CPU vs RTX 4050 GPU benchmark, `src/aec/REPORT.md`, and `src/aec/PRESENTATION.md`, #31-#36).
+- **Next:** Review `dev` and merge into `main` when ready.
+- **Good to know:** Final evaluation is frozen at `commit a9ff46f` (`test` opened once across 5 seeds `42-46`). On `test` (validation-frozen `<=1%` FAR thresholds), `at_least_two_rules` catches **37.1%** (FAR `0.22%`, AUC `0.680`), `combined_average` catches **53.6%** (FAR `1.90%`, AUC `0.940`), and `combined_safety_rule` (`SAFETY_THRESHOLD = 0.99`) catches **51.7%** (FAR `2.06%`, AUC `0.940`). Start everything with `python -m service.demo`.
 
 The open issues and milestones on GitHub are the full plan.
 
@@ -21,6 +21,8 @@ The open issues and milestones on GitHub are the full plan.
 - `src/aec/models/README.md` – the models, how they are saved, and their results
 - `src/aec/service/README.md` – the service, its addresses, the decision and the saved history
 - `src/aec/dashboard/README.md` – how to run the demo, and how the page works
+- `src/aec/REPORT.md` – full final evaluation report (5-seed test, ablation, unseen attacks, friction, CPU vs GPU)
+- `src/aec/PRESENTATION.md` – 12-slide presentation outline, live demo runbook, and backup checklist
 - `src/aec/baseline/BASELINE.md` – the Lab 2 "before" result
 
 ## Commands
@@ -41,6 +43,10 @@ python -m service.app --fresh        # the service and the dashboard, with a new
 python -m service.send_logins --attacks  # send live logins to the service, from a second terminal
 python -m evaluation.combine_eval    # fit 0-1 calibration, compare combination strategies, tune 4 decision levels
 python -m evaluation.compare_models  # compare all 6 models x attack types and unique catches on validation
+python -m evaluation.final_test      # 5-seed frozen final evaluation on test (saves final_test/ and chart)
+python -m evaluation.ablation        # ablation table & chart from final_test/summary.json
+python -m evaluation.unseen_attacks  # leave-one-attack-out unseen attack test (frozen seed 42)
+python -m evaluation.friction_speed  # 5-seed 4-level friction & CPU latency (+ optional --gpu-results)
 python -m nbconvert --to notebook --execute --inplace notebooks/train_models.ipynb  # train. It replaces the saved models.
 ```
 
